@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>듣는 노트</title>
-<meta name="claude:search" content="텍스트나 마크다운 문서를 붙여넣거나 파일로 올리면 문장 단위로 소리 내어 읽어 주는 TTS 플레이어입니다. 문서를 저장해 두고 이어듣기, 문장 이동, 속도 조절을 할 수 있고, 운동 중에 쓰기 좋게 큰 버튼과 화면 꺼짐 방지, 검은 화면 모드를 갖췄습니다. 기기 내장 음성과 Google 클라우드 음성 중에서 고를 수 있습니다. 오디오북이나 읽어주기 앱과 비슷합니다.">
+<meta name="claude:search" content="텍스트나 마크다운 문서를 붙여넣거나 파일로 올리면 Google WaveNet 음성으로 문서 전체를 MP3 파일 하나로 만들어 주는 TTS 앱입니다. 만든 MP3는 음악처럼 잠금화면과 이어폰 버튼으로 재생하고, 기기에 파일로 저장할 수 있습니다. 문장 단위 이동, 속도 조절, 이어듣기, 월별 사용 글자 수 표시가 있습니다. 오디오북 만들기나 읽어주기 앱과 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
@@ -21,9 +21,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans
 .bar h1{flex:1;margin:0 4px;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{max-width:760px;margin:0 auto;padding:16px 16px 40px}
 button,.btn{font:inherit;color:inherit;border:1px solid var(--ln);background:var(--sf);border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.5;cursor:default}
 .primary{background:var(--ac);border-color:var(--ac);color:var(--acInk);font-weight:600}
 .ghost{background:none}
 .danger{color:var(--ac)}
+.wide{width:100%;min-height:56px;font-size:18px}
 .icon{width:44px;padding:0;border:0;background:none}
 svg{width:24px;height:24px;fill:currentColor}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -37,31 +39,34 @@ svg{width:24px;height:24px;fill:currentColor}
 .docs .open{flex:1;border:0;border-radius:0;background:none;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 16px;gap:2px}
 .docs .open b{font-size:18px;line-height:1.3}
 .docs .open span{color:var(--mut);font-size:14px}
-.meter{height:4px;width:100%;background:var(--ln);border-radius:2px;margin-top:8px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--ac)}
+.meter{display:block;height:4px;width:100%;background:var(--ln);border-radius:2px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ac)}
 .docs .ed{border:0;border-left:1px solid var(--ln);border-radius:0;background:none;color:var(--mut);font-size:14px}
 .empty{color:var(--mut);padding:24px 0}
-.use{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin:16px 0;display:grid;gap:12px}
+.card,.use{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin:16px 0;display:grid;gap:12px}
+.card p{margin:0}
+.card .meter{height:10px;border-radius:5px;margin:0}
 .utitle{margin:0;font-weight:700}
 .uhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px}
 .uhead span{color:var(--mut);font-variant-numeric:tabular-nums}
-.urow .meter{display:block;margin-top:6px;height:8px;border-radius:4px}
+.urow .meter{margin-top:6px;height:8px;border-radius:4px}
 .urow small,.unote{display:block;font-size:13px;color:var(--mut);margin-top:4px}
 .urow.over small{color:var(--ac);font-weight:600}
 .fld{display:grid;gap:6px;margin:14px 0;font-weight:600;font-size:14px}
 input,textarea,select{font:inherit;font-size:16px;color:inherit;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;width:100%;font-weight:400}
 textarea{min-height:45vh;resize:vertical;line-height:1.6}
 input[type=range]{padding:0;border:0;background:none;height:40px;accent-color:var(--ac)}
-.stage{min-height:34vh;display:flex;flex-direction:column;justify-content:center;padding:8px 2px}
+.count{font-weight:600;font-variant-numeric:tabular-nums}
+.stage{min-height:30vh;display:flex;flex-direction:column;justify-content:center;padding:8px 2px}
 .sec{color:var(--ac);font-weight:600;margin:0 0 10px;font-size:15px;min-height:1.5em}
 .now{font-size:clamp(24px,6.4vw,38px);line-height:1.38;font-weight:600;margin:0;word-break:keep-all;overflow-wrap:anywhere}
-.pmeta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px}
+.pmeta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .ctrl{display:flex;justify-content:center;align-items:center;gap:clamp(18px,7vw,44px);margin:18px 0 14px}
 .round{width:72px;height:72px;border-radius:50%;padding:0}
 .round svg{width:30px;height:30px}
 .round.big{width:108px;height:108px;background:var(--ac);border-color:var(--ac);color:var(--acInk)}
 .round.big svg{width:46px;height:46px}
-.ctrl2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ctrl2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
 .chip{border-radius:999px;padding:6px 14px;font-size:15px}
 .rate{display:inline-flex;align-items:center;border:1px solid var(--ln);border-radius:999px;background:var(--sf)}
 .rate button{border:0;background:none;border-radius:999px;width:44px;padding:0;font-size:20px}
@@ -76,16 +81,10 @@ dialog::backdrop{background:rgb(0 0 0/.55)}
 dialog form{padding:20px}
 dialog h2{margin:0 0 8px;font-size:24px}
 dialog h3{margin:22px 0 4px;font-size:16px}
-fieldset{border:0;padding:0;margin:0}
-.opt{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;margin:8px 0;background:var(--sf);font-weight:600}
-.opt small{grid-column:2;color:var(--mut);font-weight:400;font-size:14px}
-.opt input,.chk input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
-.opt input{grid-row:span 2}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
 .tip{font-size:14px;color:var(--mut);margin:6px 0 10px}
 .tip b{color:var(--ink)}
-#pocket{position:fixed;inset:0;z-index:50;background:#000;color:#3a3a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:48px 20px;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;text-align:center}
-#pocket b{color:#555;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -98,14 +97,14 @@ fieldset{border:0;padding:0;margin:0}
 
 <main>
 <section id="vLib">
-  <div class="hero"><h2>무엇을 들을까요?</h2><p>문서를 고르거나, 텍스트·마크다운을 새로 넣으세요.</p></div>
+  <div class="hero"><h2>무엇을 들을까요?</h2><p>문서를 고르거나, 텍스트·마크다운을 넣어 MP3로 만드세요.</p></div>
   <div class="row">
     <button id="newBtn" class="primary">새 문서</button>
     <label class="btn" for="fileLib">파일 열기</label>
     <input type="file" id="fileLib" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
   </div>
   <ul id="docList" class="docs"></ul>
-  <div id="libUse" class="use" hidden></div>
+  <div id="libUse" class="use"></div>
 </section>
 
 <section id="vEdit" hidden>
@@ -114,32 +113,52 @@ fieldset{border:0;padding:0;margin:0}
   <div class="row">
     <label class="btn" for="fileEd">파일 불러오기</label>
     <input type="file" id="fileEd" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
-    <span class="muted" id="edInfo"></span>
+    <span class="count" id="edInfo"></span>
   </div>
+  <p class="tip" id="edNote"></p>
   <div class="row end">
     <button id="edDel" class="ghost danger">삭제</button>
     <button id="edCancel" class="ghost">취소</button>
-    <button id="edSave" class="primary">저장하고 듣기</button>
+    <button id="edSave">저장만</button>
+    <button id="edMake" class="primary">MP3 만들기</button>
   </div>
 </section>
 
 <section id="vPlay" hidden>
   <div class="stage">
     <p id="pSec" class="sec"></p>
-    <p id="pNow" class="now" aria-live="off"></p>
+    <p id="pNow" class="now"></p>
   </div>
-  <input type="range" id="pRange" min="0" max="0" value="0" aria-label="읽는 위치">
-  <div class="pmeta"><span id="pPos">0 / 0</span><span id="pEng"></span></div>
-  <div class="ctrl">
-    <button id="bPrev" class="round" aria-label="이전 문장"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-    <button id="bPlay" class="round big" aria-label="재생"><svg viewBox="0 0 24 24"><path id="playPath" d="M8 5v14l11-7z"/></svg></button>
-    <button id="bNext" class="round" aria-label="다음 문장"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
+
+  <div id="pMake" class="card" hidden>
+    <p id="pMakeInfo"></p>
+    <button id="bMake" class="primary wide">MP3 만들기</button>
+  </div>
+
+  <div id="pGen" class="card" hidden>
+    <p><b>MP3를 만드는 중</b> · <span id="genTxt"></span></p>
+    <span class="meter"><i id="genBar"></i></span>
+    <p class="muted">끝날 때까지 이 화면을 켜 둔 채 기다려 주세요.</p>
+    <button id="bCancel" class="ghost">취소</button>
+  </div>
+
+  <div id="pReady" hidden>
+    <input type="range" id="pRange" min="0" max="0" step="0.1" value="0" aria-label="재생 위치">
+    <div class="pmeta"><span id="pTime">0:00 / 0:00</span><span id="pPos"></span></div>
+    <div class="ctrl">
+      <button id="bPrev" class="round" aria-label="이전 문장"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button id="bPlay" class="round big" aria-label="재생"><svg viewBox="0 0 24 24"><path id="playPath" d="M8 5v14l11-7z"/></svg></button>
+      <button id="bNext" class="round" aria-label="다음 문장"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
+    </div>
+    <div class="ctrl2">
+      <span class="rate"><button id="bSlow" aria-label="느리게">−</button><b id="rateLbl">1.0×</b><button id="bFast" aria-label="빠르게">+</button></span>
+      <button id="bSecNext" class="chip">다음 제목</button>
+      <button id="bSave" class="chip">기기에 저장</button>
+    </div>
   </div>
   <div class="ctrl2">
-    <span class="rate"><button id="bSlow" aria-label="느리게">−</button><b id="rateLbl">1.0×</b><button id="bFast" aria-label="빠르게">+</button></span>
-    <button id="bSecNext" class="chip">다음 제목</button>
-    <button id="bPocket" class="chip">검은 화면</button>
     <button id="bEdit" class="chip">편집</button>
+    <button id="bRemake" class="chip" hidden>MP3 다시 만들기</button>
   </div>
   <p id="pMsg" class="msg" hidden></p>
   <ol id="pList" class="list"></ol>
@@ -149,43 +168,36 @@ fieldset{border:0;padding:0;margin:0}
 <dialog id="dlg">
 <form method="dialog" id="setForm">
   <h2>설정</h2>
-  <fieldset>
-    <label class="opt"><input type="radio" name="eng" id="engB" value="builtin">기기 내장 음성<small>무료 · 재생 중에는 화면을 켜 두어야 해요</small></label>
-    <label class="opt"><input type="radio" name="eng" id="engA" value="google">Google 음성<small>가장 자연스러움 · API 키가 필요해요</small></label>
-  </fieldset>
+  <label class="fld">Google API 키<input id="gKey" type="password" autocomplete="off" spellcheck="false"></label>
+  <label class="fld">목소리 (WaveNet)<select id="vA"></select></label>
+  <div class="row"><button type="button" id="azTest">목소리 들어 보기</button><span id="azMsg" class="muted"></span></div>
+  <p class="tip">Google Cloud 콘솔에서 <b>Cloud Text-to-Speech API</b>를 사용 설정하고, <b>사용자 인증 정보</b>에서 만든 API 키를 넣으세요. 키는 이 기기 브라우저에만 저장돼요.</p>
 
-  <div id="boxB">
-    <label class="fld">내장 목소리<select id="vB"></select></label>
-    <p class="tip" id="tipB"></p>
-  </div>
-
-  <div id="boxA">
-    <label class="fld">Google API 키<input id="gKey" type="password" autocomplete="off" spellcheck="false"></label>
-    <label class="fld">Google 목소리<select id="vA"></select></label>
-    <div class="row"><button type="button" id="azTest">연결 테스트</button><span id="azMsg" class="muted"></span></div>
-    <p class="tip">Google Cloud 콘솔에서 <b>Cloud Text-to-Speech API</b>를 사용 설정하고, <b>사용자 인증 정보</b>에서 만든 API 키를 넣으세요. 키는 이 기기 브라우저에만 저장돼요. 목소리는 <b>Chirp 3 HD</b>가 가장 자연스러워요.</p>
-    <div class="use" id="azUse"></div>
-    <button type="button" id="azClear" class="ghost">저장해 둔 음성 지우기</button>
-  </div>
-
-  <h3>읽기</h3>
-  <label class="fld">속도 <output id="rateOut"></output><input type="range" id="rate" min="0.5" max="2" step="0.05"></label>
+  <h3>MP3 만들 때</h3>
   <label class="fld">문장 사이 쉼 <output id="gapOut"></output><input type="range" id="gap" min="0" max="2" step="0.1"></label>
   <label class="chk"><input type="checkbox" id="headPause">제목 뒤에 조금 더 쉬기</label>
-  <label class="chk"><input type="checkbox" id="awake">재생 중 화면 꺼짐 방지</label>
+  <p class="tip">0초여도 문장 사이는 자연스럽게 쉬어요. 쉼을 더하면 문장마다 약 22자가 사용량에 더해져요. 목소리와 쉼 설정은 새로 만드는 MP3부터 적용돼요.</p>
+
+  <h3>재생</h3>
+  <label class="fld">재생 속도 <output id="rateOut"></output><input type="range" id="rate" min="0.5" max="2" step="0.05"></label>
+
+  <div class="use" id="azUse"></div>
+  <button type="button" id="azClear" class="ghost danger">만든 MP3 모두 지우기</button>
   <div class="row end"><button class="primary" value="ok">닫기</button></div>
 </form>
 </dialog>
 
-<div id="pocket" hidden><p><b id="pocketState">재생 중</b><br>두 번 탭하면 돌아갑니다</p></div>
-<audio id="aud" playsinline preload="auto"></audio>
+<audio id="aud" playsinline preload="metadata"></audio>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const xml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
 const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
@@ -198,27 +210,23 @@ const SAMPLE=`# 예시 문서
 ## 사용법
 
 - 새 문서 버튼을 누르고 텍스트나 마크다운을 붙여넣습니다.
-- 재생 버튼을 누르면 문장 단위로 읽어 줍니다.
+- MP3 만들기를 누르면 문서 전체를 음성 파일 하나로 만듭니다.
 - **굵은 글씨**나 [링크](https://example.com) 같은 마크다운 기호는 소리 내어 읽지 않습니다.
 
 ## 운동하면서 듣기
 
-검은 화면 버튼을 누르면 화면이 까맣게 바뀌고 꺼지지 않습니다. 두 번 탭하면 돌아옵니다.
-설정에서 Google API 키를 넣으면 더 자연스러운 목소리로 바뀝니다.`;
+만든 MP3는 음악처럼 잠금화면과 이어폰 버튼으로 조작할 수 있습니다.
+기기에 저장 버튼을 누르면 파일 앱에 MP3로 저장됩니다.`;
 
-const GV=[
-  ['ko-KR-Chirp3-HD-Kore','Kore · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Aoede','Aoede · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Leda','Leda · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Zephyr','Zephyr · 여성 · Chirp 3 HD'],
-  ['ko-KR-Chirp3-HD-Charon','Charon · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Puck','Puck · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Fenrir','Fenrir · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Orus','Orus · 남성 · Chirp 3 HD'],
-  ['ko-KR-Neural2-A','Neural2 A · 여성'],['ko-KR-Neural2-B','Neural2 B · 여성'],['ko-KR-Neural2-C','Neural2 C · 남성'],
-  ['ko-KR-Wavenet-A','WaveNet A · 여성'],['ko-KR-Wavenet-C','WaveNet C · 남성']
-];
-const FREE={chirp:'Chirp 3 HD는 매달 100만 자까지 무료, 넘으면 100만 자당 약 30달러',neural:'Neural2는 매달 100만 자까지 무료, 넘으면 100만 자당 약 16달러',wave:'WaveNet은 매달 400만 자까지 무료, 넘으면 100만 자당 약 4달러'};
+const GV=[['ko-KR-Wavenet-A','A · 여성'],['ko-KR-Wavenet-B','B · 여성'],['ko-KR-Wavenet-C','C · 남성'],['ko-KR-Wavenet-D','D · 남성']];
 
-const S=Object.assign({engine:'builtin',vB:'',vA:'ko-KR-Chirp3-HD-Kore',gKey:'',rate:1,gap:0.4,headPause:true,awake:true},LS.get('tts.settings',{}));
-if(S.engine!=='google')S.engine='builtin';
+const S=Object.assign({vA:GV[0][0],gKey:'',rate:1,gap:0,headPause:true},LS.get('tts.settings',{}));
 if(!GV.some(v=>v[0]===S.vA))S.vA=GV[0][0];
-delete S.azKey;delete S.azRegion;
+/* v3: 쉼 태그도 요금 글자 수에 들어가서 기본 쉼을 0(목소리 자체의 자연스러운 쉼)으로 바꿨다 */
+if(S.v!==3){S.gap=0;S.v=3}
+for(const k of['engine','vB','awake','azKey','azRegion'])delete S[k];
 const saveS=()=>LS.set('tts.settings',S);
+saveS();
 
 let docs=LS.get('tts.docs',null);
 const saveDocs=()=>LS.set('tts.docs',docs);
@@ -277,56 +285,28 @@ function parse(src){
   }
   return out;
 }
+const charsOf=list=>list.reduce((a,s)=>a+s.t.length,0);
+/* 한국어 낭독은 1초에 6~7자 정도 */
+const minutesOf=n=>Math.max(1,Math.round(n/6.5/60));
 
-/* ---------- 상태 ---------- */
-let doc=null,segs=[],idx=0,playing=false,run=0,editing=null;
-const gapOf=i=>{const s=segs[i];if(!s)return 0;return Math.round(S.gap*1000+(S.headPause&&s.k==='h'?700:0))};
-
-/* ---------- 내장 음성 ---------- */
-const synth=window.speechSynthesis||null;
-let voicesB=[];
-const vscore=v=>/premium|프리미엄/i.test(v.name)?3:/enhanced|향상/i.test(v.name)?2:1;
-function loadVoices(){
-  if(!synth)return;
-  voicesB=synth.getVoices().filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>vscore(b)-vscore(a)||a.name.localeCompare(b.name));
-  fillVB();
-}
-const pickB=()=>voicesB.find(v=>v.voiceURI===S.vB)||voicesB[0]||null;
-const B={
-  speak(text){
-    return new Promise((res,rej)=>{
-      if(!synth)return rej({fatal:'이 브라우저는 내장 음성을 지원하지 않아요.'});
-      const u=new SpeechSynthesisUtterance(text);
-      const v=pickB();
-      if(v){u.voice=v;u.lang=v.lang}else u.lang='ko-KR';
-      u.rate=S.rate;
-      u.onend=()=>res();
-      u.onerror=e=>rej(/interrupted|canceled/.test(e.error)?{stopped:1}:{msg:'내장 음성 오류: '+e.error});
-      synth.speak(u);
-    });
-  },
-  stop(){if(synth&&(synth.speaking||synth.pending))synth.cancel()}
-};
-
-/* ---------- Google 클라우드 음성 ---------- */
-const aud=$('aud');
-let aRej=null,aUrl=null,unlocked=false;
-const SILENT=(()=>{const n=800,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
-function unlock(){
-  if(unlocked)return;unlocked=true;
-  try{aud.src=SILENT;const p=aud.play();if(p)p.catch(()=>{})}catch{}
-}
+/* ---------- 저장소 (MP3) ---------- */
 let dbp=null;
 function idb(){
-  if(!dbp)dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('tts-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  if(!dbp)dbp=new Promise((res,rej)=>{try{
+    const r=indexedDB.open('tts-cache',2);
+    r.onupgradeneeded=()=>{const db=r.result;if(db.objectStoreNames.contains('a'))db.deleteObjectStore('a');if(!db.objectStoreNames.contains('mp3'))db.createObjectStore('mp3')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }catch(e){rej(e)}});
   return dbp;
 }
-const idbGet=k=>idb().then(db=>new Promise(res=>{const q=db.transaction('a').objectStore('a').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
-const idbPut=(k,v)=>idb().then(db=>{db.transaction('a','readwrite').objectStore('a').put(v,k)}).catch(()=>{});
-const idbClear=()=>idb().then(db=>new Promise(res=>{const t=db.transaction('a','readwrite');t.objectStore('a').clear();t.oncomplete=res;t.onerror=res})).catch(()=>{});
+const idbGet=k=>idb().then(db=>new Promise(res=>{const q=db.transaction('mp3').objectStore('mp3').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
+const idbPut=(k,v)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('mp3','readwrite');t.objectStore('mp3').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+const idbDel=k=>idb().then(db=>new Promise(res=>{const t=db.transaction('mp3','readwrite');t.objectStore('mp3').delete(k);t.oncomplete=res;t.onerror=res})).catch(()=>{});
+const idbClear=()=>idb().then(db=>new Promise(res=>{const t=db.transaction('mp3','readwrite');t.objectStore('mp3').clear();t.oncomplete=res;t.onerror=res})).catch(()=>{});
+const mp3Key=d=>'doc:'+d.id;
 
+/* ---------- 사용량 ---------- */
 const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-/* 이번 달 사용량: 목소리 종류마다 무료 한도가 따로라서 나눠 센다. 달이 바뀌면 새 칸에서 0부터 시작한다. */
 const fam=v=>/Chirp3/.test(v)?'chirp':/Neural2/.test(v)?'neural':'wave';
 const LIM={chirp:{n:'Chirp 3 HD',free:1e6,usd:30},neural:{n:'Neural2',free:1e6,usd:16},wave:{n:'WaveNet',free:4e6,usd:4}};
 function useNow(){
@@ -335,11 +315,12 @@ function useNow(){
   return m&&typeof m==='object'?m:{};
 }
 function addUse(v,n){
-  const k=monthKey(),m=useNow(),f=fam(v);
+  const m=useNow(),f=fam(v);
   m[f]=(m[f]||0)+n;
-  LS.set('tts.use',{[k]:m});
+  LS.set('tts.use',{[monthKey()]:m});
   showUse();
 }
+const freeLeft=()=>Math.max(0,LIM.wave.free-(useNow().wave||0));
 function showUse(){
   const m=useNow(),cur=fam(S.vA);
   const rows=Object.keys(LIM).filter(f=>f===cur||m[f]>0).map(f=>{
@@ -347,129 +328,263 @@ function showUse(){
     return `<div class="urow${over?' over':''}"><div class="uhead"><b>${L.n}</b><span>${n.toLocaleString('ko-KR')} / ${(L.free/1e4).toLocaleString('ko-KR')}만 자 · ${p<10?p.toFixed(1):Math.round(p)}%</span></div><span class="meter"><i style="width:${Math.min(100,p)}%"></i></span>${over?`<small>무료 한도를 넘었어요. 넘은 만큼 100만 자당 약 ${L.usd}달러가 나와요.</small>`:''}</div>`;
   }).join('');
   const d=new Date(),next=new Date(d.getFullYear(),d.getMonth()+1,1);
-  const html=`<p class="utitle">이번 달 Google 음성 사용량</p>${rows}<small class="unote">${next.getMonth()+1}월 1일에 0으로 돌아가요. 이 기기에서 만든 양만 세며, 저장해 둔 음성을 다시 들을 때는 세지 않아요. 정확한 사용량은 Google Cloud 결제 보고서에서 확인하세요.</small>`;
+  const html=`<p class="utitle">이번 달 Google 음성 사용량</p>${rows}<small class="unote">${next.getMonth()+1}월 1일에 0으로 돌아가요. 이 기기에서 만든 양만 세요. 만든 MP3를 다시 듣는 건 세지 않아요. 정확한 사용량은 Google Cloud 결제 보고서에서 확인하세요.</small>`;
   $('azUse').innerHTML=html;
-  const lib=$('libUse');
-  lib.innerHTML=html;
-  lib.hidden=!(S.engine==='google'||Object.values(m).some(x=>x>0));
+  $('libUse').innerHTML=html;
 }
 
-function ssml(t,ms){
-  const x=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  return `<speak>${x}${ms>0?` <break time="${Math.min(ms,5000)}ms"/>`:''}</speak>`;
-}
-async function azFetch(t,ms){
+/* ---------- Google 음성 합성 ---------- */
+async function synth(ssml,tries=0){
   const key=(S.gKey||'').trim();
   if(!key)throw{fatal:'설정에서 Google API 키를 넣어 주세요.'};
   let r;
   try{
-    r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{ssml:ssml(t,ms)},voice:{languageCode:'ko-KR',name:S.vA},audioConfig:{audioEncoding:'MP3'}})});
-  }catch{throw{fatal:'Google에 연결하지 못했어요. 인터넷 연결을 확인하세요.'}}
+    r=await fetch('https://texttospeech.googleapis.com/v1beta1/text:synthesize?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{ssml},voice:{languageCode:'ko-KR',name:S.vA},audioConfig:{audioEncoding:'MP3'},enableTimePointing:['SSML_MARK']})});
+  }catch{
+    if(tries<3){await sleep(2000*(tries+1));return synth(ssml,tries+1)}
+    throw{fatal:'Google에 연결하지 못했어요. 인터넷 연결을 확인하세요.'};
+  }
   let j=null;try{j=await r.json()}catch{}
   if(!r.ok){
+    if((r.status===429||r.status>=500)&&tries<4){await sleep(5000*2**tries);return synth(ssml,tries+1)}
     const m=(j&&j.error&&j.error.message)||'';
-    throw{fatal:/API key not valid|API_KEY_INVALID/i.test(m)?'API 키가 맞지 않아요. 다시 복사해 넣어 주세요.':/has not been used|is disabled|SERVICE_DISABLED/i.test(m)?'Cloud Text-to-Speech API가 꺼져 있어요. 콘솔에서 사용 설정해 주세요.':/billing/i.test(m)?'결제 계정이 연결되지 않았어요. 콘솔에서 결제를 사용 설정해 주세요.':/referer|referrer/i.test(m)?'API 키의 웹사이트 제한에 이 주소가 빠져 있어요.':r.status===429?'요청이 많거나 한도를 넘었어요. 잠시 뒤 다시 해 보세요.':/voice/i.test(m)?'이 목소리를 쓸 수 없어요. 다른 목소리를 골라 보세요.':`Google 오류가 났어요 (${r.status}). ${m.slice(0,120)}`};
+    throw{fatal:/API key not valid|API_KEY_INVALID/i.test(m)?'API 키가 맞지 않아요. 다시 복사해 넣어 주세요.':/has not been used|is disabled|SERVICE_DISABLED/i.test(m)?'Cloud Text-to-Speech API가 꺼져 있어요. 콘솔에서 사용 설정해 주세요.':/billing/i.test(m)?'결제 계정이 연결되지 않았어요. 콘솔에서 결제를 사용 설정해 주세요.':/referer|referrer/i.test(m)?'API 키의 웹사이트 제한에 이 주소가 빠져 있어요.':r.status===429?'요청이 많거나 할당량을 넘었어요. 잠시 뒤 다시 해 보세요.':`Google 오류가 났어요 (${r.status}). ${m.slice(0,120)}`};
   }
   if(!j||!j.audioContent)throw{fatal:'Google에서 음성을 받지 못했어요.'};
   const bin=atob(j.audioContent),u8=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  addUse(S.vA,ssml(t,ms).length);
-  return u8.buffer;
+  addUse(S.vA,ssml.replace(/<mark [^>]*\/>/g,'').length);
+  const tp={};for(const x of(j.timepoints||[]))tp[x.markName]=x.timeSeconds;
+  return{u8,tp};
 }
-const mem=new Map();
-function azGet(t,ms){
-  const key=S.vA+'|'+ms+'|'+t;
-  if(mem.has(key))return mem.get(key);
-  const p=idbGet(key).then(ab=>ab||azFetch(t,ms).then(ab=>{idbPut(key,ab);return ab})).then(ab=>new Blob([ab],{type:'audio/mpeg'}));
-  mem.set(key,p);
-  p.catch(()=>mem.delete(key));
-  if(mem.size>60)mem.delete(mem.keys().next().value);
-  return p;
-}
-const A={
-  async speak(t,i,my){
-    for(let j=1;j<=3;j++)if(segs[i+j])azGet(segs[i+j].t,gapOf(i+j)).catch(()=>{});
-    const blob=await azGet(t,gapOf(i));
-    if(my!==run)throw{stopped:1};
-    if(aUrl)URL.revokeObjectURL(aUrl);
-    aUrl=URL.createObjectURL(blob);
-    return new Promise((res,rej)=>{
-      aRej=rej;
-      aud.onended=()=>{aRej=null;res()};
-      aud.onerror=()=>{if(aRej){aRej=null;rej({msg:'오디오를 재생하지 못했어요.'})}};
-      aud.src=aUrl;
-      aud.defaultPlaybackRate=S.rate;aud.playbackRate=S.rate;
-      try{aud.preservesPitch=true}catch{}
-      aud.play().then(()=>{aud.playbackRate=S.rate}).catch(e=>{if(!aRej)return;aRej=null;rej(e&&e.name==='NotAllowedError'?{fatal:'재생 버튼을 한 번 더 눌러 주세요.'}:{stopped:1})});
-    });
-  },
-  stop(){
-    aud.onended=null;
-    try{aud.pause()}catch{}
-    if(aRej){const r=aRej;aRej=null;r({stopped:1})}
-  }
-};
-const eng=()=>S.engine==='google'?A:B;
 
-/* ---------- 화면 꺼짐 방지 ---------- */
-let wl=null;
-async function wake(){
-  if(!S.awake||wl||!('wakeLock' in navigator))return;
-  try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;update()});update()}catch{}
+/* MP3 조각을 이어 붙이기 전에 앞의 ID3 태그와 길이 정보 프레임(Xing/Info)을 떼어 낸다.
+   그대로 두면 아이폰이 첫 조각 길이만 전체 길이로 읽을 수 있다. */
+const BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+const SR={3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]};
+function stripMp3(u8){
+  let p=0,end=u8.length;
+  if(u8[0]===0x49&&u8[1]===0x44&&u8[2]===0x33){p=10+(((u8[6]&127)<<21)|((u8[7]&127)<<14)|((u8[8]&127)<<7)|(u8[9]&127))+(u8[5]&16?10:0)}
+  if(end>128&&u8[end-128]===0x54&&u8[end-127]===0x41&&u8[end-126]===0x47)end-=128;
+  const lim=Math.min(end-4,p+4096);
+  while(p<lim&&!(u8[p]===0xFF&&(u8[p+1]&0xE0)===0xE0))p++;
+  if(p>=lim)return u8.subarray(0,end);
+  const ver=(u8[p+1]>>3)&3,lay=(u8[p+1]>>1)&3,bi=u8[p+2]>>4,si=(u8[p+2]>>2)&3,pad=(u8[p+2]>>1)&1;
+  if(lay===1&&SR[ver]&&si<3&&bi>0&&bi<15){
+    const br=(ver===3?BR1:BR2)[bi],sr=SR[ver][si],len=Math.floor((ver===3?144000:72000)*br/sr)+pad;
+    const head=String.fromCharCode(...u8.subarray(p,Math.min(p+64,end)));
+    if(/Xing|Info|VBRI/.test(head))p+=len;
+  }
+  return u8.subarray(p,end);
 }
+let actx=null;
+async function durationOf(u8){
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+    const buf=u8.slice().buffer;
+    const ab=await new Promise((res,rej)=>{const p=actx.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej)});
+    return ab.duration;
+  }catch{return u8.length*8/32000}
+}
+
+/* ---------- MP3 만들기 ---------- */
+const gapOf=s=>Math.round(S.gap*1000+(S.headPause&&s.k==='h'?700:0));
+const docHash=d=>hash('v2|'+d.text);
+const hasAudio=d=>!!(d&&d.audio&&d.audio.hash===docHash(d));
+let gen=null,wl=null;
+async function wake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch{}}
 function unwake(){try{if(wl)wl.release()}catch{}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gen)wake()});
+
+function planBatches(list){
+  const enc=new TextEncoder(),out=[];let cur=[],bytes=20;
+  list.forEach((s,i)=>{
+    const ms=gapOf(s);
+    const piece=`<mark name="s${i}"/>${xml(s.t)}${ms>0?`<break time="${Math.min(ms,5000)}ms"/>`:''} `;
+    const b=enc.encode(piece).length;
+    if(cur.length&&bytes+b>4500){out.push(cur);cur=[];bytes=20}
+    cur.push({i,piece,n:s.t.length});bytes+=b;
+  });
+  if(cur.length)out.push(cur);
+  return out;
+}
+/* Google이 세는 글자 수: 보내는 SSML 전체(<mark>는 빼고) */
+const estUse=batches=>batches.reduce((a,b)=>a+b.reduce((x,y)=>x+y.piece.replace(/<mark [^>]*\/>/g,'').length,0)+15,0);
+let armedFor=null;
+async function startGen(d){
+  msg('');
+  if(gen){msg(gen.id===d.id?'이미 만드는 중이에요.':'다른 문서의 MP3를 만드는 중이에요. 끝난 뒤 다시 해 주세요.');return}
+  if(!S.gKey){msg('설정(톱니바퀴)에서 Google API 키를 먼저 넣어 주세요.');openSettings();return}
+  const list=parse(d.text);
+  if(!list.length){msg('읽을 내용이 없어요.');return}
+  const batches=planBatches(list);
+  const est=estUse(batches);
+  if(est>freeLeft()&&armedFor!==d.id){
+    armedFor=d.id;
+    msg(`이 문서는 약 ${est.toLocaleString('ko-KR')}자라서 이번 달 WaveNet 무료 한도(남은 ${freeLeft().toLocaleString('ko-KR')}자)를 넘어요. 넘은 만큼 요금이 나와요. 그래도 만들려면 한 번 더 누르세요.`);
+    return;
+  }
+  armedFor=null;
+  if(doc===d){aud.pause()}
+  const g=gen={id:d.id,done:0,total:batches.length,cancel:false};
+  renderState();wake();
+  try{
+    const results=new Array(batches.length);let next=0;
+    const work=async()=>{
+      while(next<batches.length){
+        if(g.cancel)throw{cancelled:1};
+        const k=next++;
+        results[k]=await synth(`<speak>${batches[k].map(x=>x.piece).join('')}</speak>`);
+        g.done++;renderGen();
+      }
+    };
+    await Promise.all([work(),work()]);
+    if(g.cancel)throw{cancelled:1};
+    const starts=new Array(list.length).fill(0),parts=[];let off=0;
+    for(let k=0;k<batches.length;k++){
+      const part=stripMp3(results[k].u8),dur=await durationOf(part),tp=results[k].tp;
+      const tot=batches[k].reduce((a,x)=>a+x.n,0)||1;let acc=0;
+      for(const x of batches[k]){
+        const t=tp['s'+x.i];
+        starts[x.i]=off+(typeof t==='number'?t:dur*acc/tot);
+        acc+=x.n;
+      }
+      parts.push(part);off+=dur;
+    }
+    const blob=new Blob(parts,{type:'audio/mpeg'});
+    await idbPut(mp3Key(d),await blob.arrayBuffer());
+    d.audio={hash:docHash(d),starts,dur:off,bytes:blob.size,voice:S.vA,at:Date.now()};
+    d.pos=0;saveDocs();
+    if(doc===d)msg(`MP3를 만들었어요 (${fmt(off)}, ${(blob.size/1048576).toFixed(1)}MB). 기기에 저장 버튼으로 파일 앱에 보관할 수 있어요.`);
+  }catch(e){
+    if(!(e&&e.cancelled))msg((e&&(e.fatal||e.msg))||'MP3를 만들지 못했어요. 다시 해 보세요.');
+    else msg('MP3 만들기를 취소했어요.');
+  }finally{
+    gen=null;unwake();
+    if(doc===d)await loadAudio();
+    renderState();
+  }
+}
 
 /* ---------- 재생 ---------- */
-async function play(){
-  if(!segs.length)return;
-  const my=++run;
-  playing=true;msg('');wake();update();
-  while(my===run&&idx<segs.length){
-    update();savePos();
-    try{await eng().speak(segs[idx].t,idx,my)}
-    catch(e){
-      if(my!==run)return;
-      if(e&&e.fatal){msg(e.fatal);halt();return}
-      if(e&&e.stopped){halt();return}
-      msg((e&&e.msg)||'읽는 중에 문제가 생겼어요.');
-    }
-    if(my!==run)return;
-    if(S.engine!=='google'){const g=gapOf(idx);if(g)await sleep(g);if(my!==run)return}
-    if(idx<segs.length-1)idx++;
-    else{halt();idx=0;savePos();msg('끝까지 읽었어요. 재생을 누르면 처음부터 다시 읽어요.');update();return}
+const aud=$('aud');
+let doc=null,segs=[],idx=0,aUrl=null,dragging=false,lastSave=0;
+const starts=()=>(doc&&doc.audio&&doc.audio.starts)||[];
+function idxAt(t){const s=starts();let lo=0,hi=s.length-1,r=0;while(lo<=hi){const m=(lo+hi)>>1;if(s[m]<=t+0.05){r=m;lo=m+1}else hi=m-1}return r}
+async function loadAudio(){
+  if(aUrl){URL.revokeObjectURL(aUrl);aUrl=null}
+  aud.removeAttribute('src');aud.load();
+  if(!hasAudio(doc))return;
+  const ab=await idbGet(mp3Key(doc));
+  if(!ab){doc.audio=null;saveDocs();return}
+  aUrl=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
+  aud.src=aUrl;aud.defaultPlaybackRate=S.rate;aud.playbackRate=S.rate;
+  try{aud.preservesPitch=true}catch{}
+}
+function seek(t){
+  const dur=duration();
+  t=Math.max(0,Math.min(dur-0.05,t));
+  try{aud.currentTime=t}catch{}
+  idx=idxAt(t);renderNow();renderTime(t);savePos(true);
+}
+const duration=()=>isFinite(aud.duration)&&aud.duration>0?aud.duration:(doc&&doc.audio?doc.audio.dur:0);
+function prevSentence(){const s=starts(),t=aud.currentTime;const i=idxAt(t);seek(t-s[i]>1.5?s[i]:s[Math.max(0,i-1)])}
+function nextSentence(){const s=starts();const i=idxAt(aud.currentTime);if(i<s.length-1)seek(s[i+1])}
+function toggle(){if(!aud.src)return;if(aud.paused){aud.playbackRate=S.rate;aud.play().catch(()=>msg('재생하지 못했어요. 다시 눌러 주세요.'))}else aud.pause()}
+function savePos(force){
+  if(!doc)return;const now=Date.now();
+  if(!force&&now-lastSave<4000)return;
+  lastSave=now;doc.pos=aud.currentTime||0;doc.at=now;saveDocs();
+}
+function positionState(){
+  if(!('mediaSession' in navigator)||!navigator.mediaSession.setPositionState)return;
+  try{const d=duration();if(d>0)navigator.mediaSession.setPositionState({duration:d,playbackRate:aud.playbackRate||1,position:Math.min(aud.currentTime||0,d)})}catch{}
+}
+function mediaMeta(){
+  if(!('mediaSession' in navigator))return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:doc?doc.title:'듣는 노트',artist:(segs[idx]&&segs[idx].sec)||'듣는 노트',album:'듣는 노트',artwork:[{src:'apple-touch-icon.png',sizes:'180x180',type:'image/png'}]})}catch{}
+}
+aud.addEventListener('loadedmetadata',()=>{
+  if(doc&&doc.pos&&doc.pos<duration()-1)try{aud.currentTime=doc.pos}catch{}
+  renderTime(aud.currentTime);positionState();
+});
+aud.addEventListener('timeupdate',()=>{
+  const t=aud.currentTime,i=idxAt(t);
+  if(i!==idx){idx=i;renderNow();mediaMeta()}
+  if(!dragging)renderTime(t);
+  savePos(false);
+});
+aud.addEventListener('play',()=>{renderPlay();mediaMeta();positionState();if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing'});
+aud.addEventListener('pause',()=>{renderPlay();savePos(true);positionState();if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused'});
+aud.addEventListener('ratechange',positionState);
+aud.addEventListener('seeked',positionState);
+aud.addEventListener('ended',()=>{if(doc){doc.pos=0;saveDocs()}msg('끝까지 들었어요.')});
+if('mediaSession' in navigator){
+  const h=navigator.mediaSession,set=(a,f)=>{try{h.setActionHandler(a,f)}catch{}};
+  set('play',()=>{if(aud.src)aud.play().catch(()=>{})});
+  set('pause',()=>aud.pause());
+  set('previoustrack',prevSentence);
+  set('nexttrack',nextSentence);
+  set('seekto',e=>{if(e&&typeof e.seekTime==='number')seek(e.seekTime)});
+}
+
+async function saveFile(){
+  if(!hasAudio(doc))return;
+  const ab=await idbGet(mp3Key(doc));
+  if(!ab){msg('저장된 MP3를 찾지 못했어요. 다시 만들어 주세요.');return}
+  const name=(doc.title.replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'듣는 노트')+'.mp3';
+  const file=new File([ab],name,{type:'audio/mpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:doc.title});return}
+    catch(e){if(e&&e.name==='AbortError')return}
   }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  msg('MP3 파일을 내려받았어요.');
 }
-function halt(){run++;playing=false;B.stop();A.stop();unwake();update()}
-function toggle(){if(playing)halt();else{if(S.engine==='google')unlock();play()}}
-function jump(i){
-  if(!segs.length)return;
-  idx=Math.max(0,Math.min(segs.length-1,i));savePos();
-  if(playing){B.stop();A.stop();play()}else update();
-}
-function savePos(){if(doc){doc.pos=idx;doc.n=segs.length;doc.at=Date.now();saveDocs()}}
-function msg(t){const m=$('pMsg');m.textContent=t;m.hidden=!t}
 
 /* ---------- 화면 그리기 ---------- */
 let lastCur=null;
-function update(){
+function msg(t){const m=$('pMsg');m.textContent=t;m.hidden=!t}
+function renderNow(){
   const s=segs[idx];
   $('pNow').textContent=s?s.t:'읽을 내용이 없어요.';
   $('pSec').textContent=s&&s.k!=='h'?s.sec:'';
-  const r=$('pRange');r.max=Math.max(0,segs.length-1);r.value=idx;
-  $('pPos').textContent=segs.length?`${idx+1} / ${segs.length}`:'0 / 0';
-  const vn=S.engine==='google'?'Google '+((GV.find(v=>v[0]===S.vA)||[0,S.vA])[1].split(' ·')[0]):'내장 음성';
-  $('pEng').textContent=vn+(wl?' · 화면 켜짐 유지':'');
-  $('playPath').setAttribute('d',playing?'M6 5h4v14H6zm8 0h4v14h-4z':'M8 5v14l11-7z');
-  $('bPlay').setAttribute('aria-label',playing?'일시정지':'재생');
-  $('rateLbl').textContent=S.rate.toFixed(S.rate*10%1?2:1)+'×';
-  $('pocketState').textContent=playing?'재생 중':'멈춤';
+  $('pPos').textContent=segs.length?`문장 ${idx+1} / ${segs.length}`:'';
   const list=$('pList'),li=list.children[idx];
   if(lastCur&&lastCur!==li)lastCur.classList.remove('cur');
-  if(li){li.classList.add('cur');if(lastCur!==li){list.scrollTo({top:li.offsetTop-list.clientHeight/2+li.offsetHeight/2,behavior:'smooth'})}}
+  if(li){li.classList.add('cur');if(lastCur!==li)list.scrollTo({top:li.offsetTop-list.clientHeight/2+li.offsetHeight/2,behavior:'smooth'})}
   lastCur=li||null;
-  if('mediaSession' in navigator){
-    try{navigator.mediaSession.metadata=new MediaMetadata({title:s?s.t.slice(0,60):'듣는 노트',artist:doc?doc.title:'',album:'듣는 노트'});navigator.mediaSession.playbackState=playing?'playing':'paused'}catch{}
-  }
+}
+function renderTime(t){
+  const d=duration(),r=$('pRange');
+  r.max=d||0;r.value=t||0;
+  $('pTime').textContent=`${fmt(t)} / ${fmt(d)}`;
+}
+function renderPlay(){
+  const p=!aud.paused;
+  $('playPath').setAttribute('d',p?'M6 5h4v14H6zm8 0h4v14h-4z':'M8 5v14l11-7z');
+  $('bPlay').setAttribute('aria-label',p?'일시정지':'재생');
+}
+function renderGen(){
+  if(!gen)return;
+  const p=gen.total?gen.done/gen.total*100:0;
+  $('genBar').style.width=p+'%';
+  $('genTxt').textContent=`${gen.done} / ${gen.total} 조각 (${Math.round(p)}%)`;
+}
+function renderState(){
+  if(!doc)return;
+  const ready=hasAudio(doc),busy=!!(gen&&gen.id===doc.id);
+  $('pReady').hidden=!ready||busy;
+  $('pGen').hidden=!busy;
+  $('pMake').hidden=ready||busy;
+  $('bRemake').hidden=!ready||busy;
+  $('bEdit').disabled=busy;
+  const n=charsOf(segs);
+  $('pMakeInfo').textContent=(doc.audio&&!ready?'내용이 바뀌어서 MP3를 다시 만들어야 해요. ':'아직 MP3를 만들지 않았어요. ')+`${n.toLocaleString('ko-KR')}자 · 약 ${minutesOf(n)}분 분량`;
+  $('rateLbl').textContent=S.rate.toFixed(S.rate*10%1?2:1)+'×';
+  renderGen();renderPlay();renderNow();renderTime(aud.currentTime||0);
 }
 function renderList(){
   lastCur=null;
@@ -477,11 +592,14 @@ function renderList(){
 }
 function renderLib(){
   const el=$('docList');
-  if(!docs.length){el.innerHTML='<li class="empty" style="border:0;background:none">아직 문서가 없어요. 새 문서를 추가하세요.</li>';return}
+  if(!docs.length){el.innerHTML='<li class="empty" style="border:0;background:none">아직 문서가 없어요. 새 문서를 추가하세요.</li>';showUse();return}
   el.innerHTML=[...docs].sort((a,b)=>(b.at||0)-(a.at||0)).map(d=>{
-    const n=d.n||0,p=n?Math.round(((d.pos||0)+1)/n*100):0;
-    return `<li><button class="open" data-open="${esc(d.id)}"><b>${esc(d.title)}</b><span>${n?`${n}문장 · ${p}% 들음`:'아직 안 들음'}</span><span class="meter"><i style="width:${p}%"></i></span></button><button class="ed" data-edit="${esc(d.id)}">편집</button></li>`;
+    const ok=hasAudio(d),dur=ok?d.audio.dur:0,p=ok&&dur?Math.min(100,Math.round((d.pos||0)/dur*100)):0;
+    const busy=gen&&gen.id===d.id;
+    const meta=busy?'MP3 만드는 중…':ok?`MP3 ${fmt(dur)} · ${p}% 들음`:d.audio?'내용이 바뀜 · MP3 다시 만들기 필요':'MP3 없음';
+    return `<li><button class="open" data-open="${esc(d.id)}"><b>${esc(d.title)}</b><span>${esc(meta)}</span><span class="meter"><i style="width:${p}%"></i></span></button><button class="ed" data-edit="${esc(d.id)}">편집</button></li>`;
   }).join('');
+  showUse();
 }
 function show(v){
   for(const [k,id] of [['lib','vLib'],['edit','vEdit'],['play','vPlay']])$(id).hidden=k!==v;
@@ -492,12 +610,14 @@ function show(v){
 }
 
 /* ---------- 문서 ---------- */
-function openDoc(d){
-  halt();msg('');
-  doc=d;segs=parse(d.text);
-  idx=Math.min(d.pos||0,Math.max(0,segs.length-1));
-  d.n=segs.length;saveDocs();
-  renderList();show('play');update();
+let editing=null;
+async function openDoc(d){
+  if(doc!==d){aud.pause();msg('')}
+  doc=d;segs=parse(d.text);idx=0;
+  renderList();show('play');
+  await loadAudio();
+  if(hasAudio(d))idx=idxAt(d.pos||0);
+  renderState();mediaMeta();
 }
 function openEditor(d,preset){
   editing=d||null;
@@ -506,7 +626,11 @@ function openEditor(d,preset){
   $('edDel').hidden=!d;
   edInfo();show('edit');
 }
-function edInfo(){const t=$('edText').value;$('edInfo').textContent=t.trim()?`${parse(t).length}문장`:''}
+function edInfo(){
+  const t=$('edText').value,list=parse(t),n=charsOf(list),raw=t.length,est=list.length?estUse(planBatches(list)):0;
+  $('edInfo').textContent=t.trim()?`${n.toLocaleString('ko-KR')}자`:'';
+  $('edNote').textContent=t.trim()?`마크다운 기호를 뺀 읽을 글자 수예요 (공백 포함, 원문 ${raw.toLocaleString('ko-KR')}자). 약 ${minutesOf(n)}분 분량이에요. MP3로 만들면 사용량은 약 ${est.toLocaleString('ko-KR')}자로 세지고, 이번 달 WaveNet 무료 한도는 ${freeLeft().toLocaleString('ko-KR')}자 남았어요.`:'';
+}
 function titleFrom(text){
   const h=text.match(/^\s*#{1,6}\s+(.+)$/m);
   const first=h?h[1]:(text.split('\n').find(l=>l.trim())||'');
@@ -516,29 +640,32 @@ async function readFile(f){
   try{const text=await f.text();return{title:f.name.replace(/\.(md|markdown|txt)$/i,''),text}}
   catch{return null}
 }
+function saveEditor(){
+  const text=$('edText').value;
+  if(!text.trim()){$('edNote').textContent='내용을 넣어 주세요.';return null}
+  const title=$('edTitle').value.trim()||titleFrom(text);
+  let d=editing;
+  if(d){if(d.text!==text)d.pos=0;d.text=text;d.title=title}
+  else{d={id:uid(),title,text,pos:0};docs.push(d)}
+  d.at=Date.now();saveDocs();editing=null;
+  return d;
+}
 
 /* ---------- 설정 ---------- */
-function fillVB(){
-  const sel=$('vB');
-  sel.innerHTML=voicesB.length?voicesB.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}${vscore(v)>1?' ★':''}</option>`).join(''):'<option value="">한국어 목소리 없음</option>';
-  const p=pickB();if(p)sel.value=p.voiceURI;
-  const best=voicesB[0]?vscore(voicesB[0]):0;
-  $('tipB').innerHTML=!voicesB.length?'이 기기에서 한국어 목소리를 찾지 못했어요.':best<2?'더 자연스러운 목소리: <b>설정 앱 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어</b>에서 유나(향상된 음질 또는 프리미엄)를 내려받은 뒤 이 페이지를 다시 여세요.':'★ 표시는 고음질 목소리예요.';
-}
 function syncSettings(){
-  $('engB').checked=S.engine!=='google';$('engA').checked=S.engine==='google';
-  $('boxB').hidden=S.engine==='google';$('boxA').hidden=S.engine!=='google';
   $('gKey').value=S.gKey;
   $('vA').innerHTML=GV.map(v=>`<option value="${v[0]}">${v[1]}</option>`).join('');$('vA').value=S.vA;
   $('rate').value=S.rate;$('rateOut').textContent=S.rate.toFixed(2)+'배';
   $('gap').value=S.gap;$('gapOut').textContent=S.gap.toFixed(1)+'초';
-  $('headPause').checked=S.headPause;$('awake').checked=S.awake;
-  fillVB();showUse();
+  $('headPause').checked=S.headPause;
+  showUse();
 }
+function openSettings(){syncSettings();try{$('dlg').showModal()}catch{$('dlg').setAttribute('open','')}}
 function setRate(r){
   S.rate=Math.round(Math.max(0.5,Math.min(2,r))*20)/20;saveS();
-  if(S.engine==='google'){aud.playbackRate=S.rate;aud.defaultPlaybackRate=S.rate}
-  $('rate').value=S.rate;$('rateOut').textContent=S.rate.toFixed(2)+'배';update();
+  aud.playbackRate=S.rate;aud.defaultPlaybackRate=S.rate;
+  $('rate').value=S.rate;$('rateOut').textContent=S.rate.toFixed(2)+'배';
+  $('rateLbl').textContent=S.rate.toFixed(S.rate*10%1?2:1)+'×';
 }
 
 /* ---------- 이벤트 ---------- */
@@ -553,80 +680,79 @@ $('docList').onclick=e=>{
   if(o){const d=docs.find(x=>x.id===o.dataset.open);if(d)openDoc(d)}
   else if(ed){const d=docs.find(x=>x.id===ed.dataset.edit);if(d)openEditor(d)}
 };
-$('edSave').onclick=()=>{
-  const text=$('edText').value;
-  if(!text.trim()){$('edInfo').textContent='내용을 넣어 주세요.';return}
-  const title=$('edTitle').value.trim()||titleFrom(text);
-  let d=editing;
-  if(d){if(d.text!==text)d.pos=0;d.text=text;d.title=title}
-  else{d={id:uid(),title,text,pos:0};docs.push(d)}
-  d.at=Date.now();saveDocs();editing=null;openDoc(d);
-};
+$('edSave').onclick=()=>{const d=saveEditor();if(d)openDoc(d)};
+$('edMake').onclick=async()=>{const d=saveEditor();if(!d)return;await openDoc(d);if(!hasAudio(d))startGen(d);else msg('내용이 그대로라 기존 MP3를 열었어요. 목소리를 바꾸려면 MP3 다시 만들기를 누르세요.')};
 $('edCancel').onclick=()=>{const d=editing;editing=null;if(d&&doc===d)show('play');else show('lib')};
 let delArmed=false;
-$('edDel').onclick=()=>{
+$('edDel').onclick=async()=>{
   if(!editing)return;
+  if(gen&&gen.id===editing.id){$('edNote').textContent='MP3를 만드는 중에는 지울 수 없어요.';return}
   if(!delArmed){delArmed=true;$('edDel').textContent='한 번 더 누르면 삭제';setTimeout(()=>{delArmed=false;$('edDel').textContent='삭제'},3000);return}
   delArmed=false;$('edDel').textContent='삭제';
-  if(doc===editing){halt();doc=null;segs=[]}
-  docs=docs.filter(x=>x!==editing);saveDocs();editing=null;show('lib');
+  const d=editing;
+  if(doc===d){aud.pause();doc=null;segs=[];await loadAudio()}
+  await idbDel(mp3Key(d));
+  docs=docs.filter(x=>x!==d);saveDocs();editing=null;show('lib');
 };
-$('backBtn').onclick=()=>{halt();editing=null;show('lib')};
+$('backBtn').onclick=()=>{editing=null;show('lib')};
 $('bPlay').onclick=toggle;
-$('bPrev').onclick=()=>jump(idx-1);
-$('bNext').onclick=()=>jump(idx+1);
+$('bPrev').onclick=prevSentence;
+$('bNext').onclick=nextSentence;
 $('bSlow').onclick=()=>setRate(S.rate-0.1);
 $('bFast').onclick=()=>setRate(S.rate+0.1);
-$('bSecNext').onclick=()=>{const n=segs.findIndex((s,i)=>i>idx&&s.k==='h');if(n>=0)jump(n);else msg('다음 제목이 없어요.')};
-$('bEdit').onclick=()=>{halt();if(doc)openEditor(doc)};
-$('pRange').oninput=e=>{idx=+e.target.value;update()};
-$('pRange').onchange=e=>jump(+e.target.value);
-$('pList').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)jump(+li.dataset.i)};
+$('bSecNext').onclick=()=>{const n=segs.findIndex((s,i)=>i>idx&&s.k==='h');if(n>=0)seek(starts()[n]);else msg('다음 제목이 없어요.')};
+$('bSave').onclick=saveFile;
+$('bEdit').onclick=()=>{aud.pause();if(doc)openEditor(doc)};
+$('bMake').onclick=()=>{if(doc)startGen(doc)};
+let remakeArmed=false;
+$('bRemake').onclick=()=>{
+  if(!doc)return;
+  if(!remakeArmed){remakeArmed=true;$('bRemake').textContent='한 번 더 누르면 다시 만들기 (사용량에 다시 세져요)';setTimeout(()=>{remakeArmed=false;$('bRemake').textContent='MP3 다시 만들기'},4000);return}
+  remakeArmed=false;$('bRemake').textContent='MP3 다시 만들기';
+  startGen(doc);
+};
+$('bCancel').onclick=()=>{if(gen)gen.cancel=true;$('genTxt').textContent='취소하는 중…'};
+$('pRange').addEventListener('input',e=>{dragging=true;const t=+e.target.value;$('pTime').textContent=`${fmt(t)} / ${fmt(duration())}`;idx=idxAt(t);renderNow()});
+$('pRange').addEventListener('change',e=>{dragging=false;seek(+e.target.value)});
+$('pList').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;if(hasAudio(doc))seek(starts()[+li.dataset.i]);else{idx=+li.dataset.i;renderNow()}};
 
-const pk=$('pocket');let lastTap=0;
-$('bPocket').onclick=()=>{pk.hidden=false;wake();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch{}};
-pk.addEventListener('pointerup',()=>{const t=Date.now();if(t-lastTap<400){pk.hidden=true;lastTap=0;if(!playing)unwake();try{document.fullscreenElement&&document.exitFullscreen()}catch{}}else lastTap=t});
-pk.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-
-$('setBtn').onclick=()=>{syncSettings();try{$('dlg').showModal()}catch{$('dlg').setAttribute('open','')}};
-for(const r of document.querySelectorAll('input[name=eng]'))r.onchange=e=>{halt();S.engine=e.target.value;saveS();syncSettings();update()};
-$('vB').onchange=e=>{S.vB=e.target.value;saveS();if(!playing&&synth){synth.cancel();const u=new SpeechSynthesisUtterance('이 목소리로 읽어 드릴게요.');const v=pickB();if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;synth.speak(u)}};
-$('vA').onchange=e=>{S.vA=e.target.value;saveS();showUse();update()};
+$('setBtn').onclick=openSettings;
+$('vA').onchange=e=>{S.vA=e.target.value;saveS();showUse()};
 $('gKey').oninput=e=>{S.gKey=e.target.value.trim();saveS()};
 $('rate').oninput=e=>setRate(+e.target.value);
 $('gap').oninput=e=>{S.gap=+e.target.value;$('gapOut').textContent=S.gap.toFixed(1)+'초';saveS()};
 $('headPause').onchange=e=>{S.headPause=e.target.checked;saveS()};
-$('awake').onchange=e=>{S.awake=e.target.checked;saveS();if(!S.awake)unwake();else if(playing)wake();update()};
+let testAudio=null;
 $('azTest').onclick=async()=>{
-  halt();unlock();$('azMsg').textContent='확인하는 중…';
+  $('azMsg').textContent='확인하는 중…';
   try{
-    const ab=await azFetch('안녕하세요. 이 목소리로 읽어 드릴게요.',0);
-    if(aUrl)URL.revokeObjectURL(aUrl);
-    aUrl=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
-    aud.onended=null;aud.src=aUrl;aud.playbackRate=S.rate;
-    await aud.play();
+    const r=await synth('<speak>안녕하세요. 이 목소리로 MP3를 만들어 드릴게요.</speak>');
+    if(testAudio){testAudio.pause();URL.revokeObjectURL(testAudio.src)}
+    aud.pause();
+    testAudio=new Audio(URL.createObjectURL(new Blob([r.u8],{type:'audio/mpeg'})));
+    testAudio.playbackRate=S.rate;
+    await testAudio.play();
     $('azMsg').textContent='연결됐어요.';
   }catch(e){$('azMsg').textContent=(e&&e.fatal)||'재생하지 못했어요. 버튼을 다시 눌러 보세요.'}
 };
-$('azClear').onclick=async()=>{await idbClear();mem.clear();$('azMsg').textContent='저장해 둔 음성을 지웠어요.'};
+let clearArmed=false;
+$('azClear').onclick=async()=>{
+  if(gen){$('azMsg').textContent='MP3를 만드는 중에는 지울 수 없어요.';return}
+  if(!clearArmed){clearArmed=true;$('azClear').textContent='한 번 더 누르면 모든 MP3 삭제';setTimeout(()=>{clearArmed=false;$('azClear').textContent='만든 MP3 모두 지우기'},4000);return}
+  clearArmed=false;$('azClear').textContent='만든 MP3 모두 지우기';
+  aud.pause();await idbClear();
+  for(const d of docs)d.audio=null;saveDocs();
+  if(doc){await loadAudio();renderState()}
+  $('azMsg').textContent='만든 MP3를 모두 지웠어요.';
+};
 
-if('mediaSession' in navigator){
-  const h=navigator.mediaSession,set=(a,f)=>{try{h.setActionHandler(a,f)}catch{}};
-  set('play',()=>{if(!playing)play()});set('pause',()=>halt());
-  set('previoustrack',()=>jump(idx-1));set('nexttrack',()=>jump(idx+1));
-}
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible')return;
-  if(playing){wake();if(S.engine!=='google'&&synth&&!synth.speaking)jump(idx)}
-});
 document.addEventListener('keydown',e=>{
   if($('vPlay').hidden||$('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key===' '){e.preventDefault();toggle()}
-  else if(e.key==='ArrowLeft')jump(idx-1);
-  else if(e.key==='ArrowRight')jump(idx+1);
+  else if(e.key==='ArrowLeft')prevSentence();
+  else if(e.key==='ArrowRight')nextSentence();
 });
 
-if(synth){loadVoices();synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,500)}
 syncSettings();
 show('lib');
 }
