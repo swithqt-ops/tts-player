@@ -26,6 +26,13 @@ describe('parseMarkdown', () => {
     expect(p.sentences.length).toBeGreaterThan(1)
     for (const s of p.sentences) expect(new TextEncoder().encode(s).length).toBeLessThanOrEqual(4500)
   })
+  it('번호·가나다 표기는 뒤 내용과 한 문장으로 읽는다', () => {
+    const md = '## 1. 절차하자의 독자적 위법사유 여부\n\n### 가. 문제점\n\n(1) 첫째 항목이다. 둘째 문장이다.\n\n1.5배 늘었다.'
+    expect(parseMarkdown(md).sentences).toEqual(['1. 절차하자의 독자적 위법사유 여부', '가. 문제점', '(1) 첫째 항목이다.', '둘째 문장이다.', '1.5배 늘었다.'])
+  })
+  it('각주 표시와 각주 정의는 읽지 않는다', () => {
+    expect(parseMarkdown('할 수도 있는데,[^271] 이렇게 된다.\n\n[^271]: 대법원 판결').sentences).toEqual(['할 수도 있는데, 이렇게 된다.'])
+  })
   it('제목 추정', () => {
     expect(guessTitle('\n## 영어 단어 **1주차**\n내용')).toBe('영어 단어 1주차')
   })

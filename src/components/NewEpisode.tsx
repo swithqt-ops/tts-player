@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { requestPersistence, saveEpisode } from '../lib/db'
 import { guessTitle, parseMarkdown } from '../lib/markdown'
-import { addUsage, getApiKey, getUsage, getVoice, MONTHLY_FREE, MONTHLY_GUARD, setVoice, VOICES } from '../lib/settings'
+import { addUsage, getApiKey, getUsage, getVoice, MONTHLY_FREE, MONTHLY_GUARD } from '../lib/settings'
 import { generateEpisode, TtsError } from '../lib/tts'
 import { MAX_CHARS, type Episode } from '../lib/types'
 import { Close, FileIcon } from './icons'
@@ -22,11 +22,19 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
   const [text, setText] = useState('')
   const [title, setTitle] = useState('')
   const [titleTouched, setTitleTouched] = useState(false)
-  const [voice, setVoiceState] = useState(getVoice)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const areaRef = useRef<HTMLTextAreaElement>(null)
+
+  // 입력 길이에 맞춰 내용칸을 늘린다
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [text])
 
   const parsed = useMemo(() => parseMarkdown(text), [text])
   const usage = getUsage()
@@ -61,6 +69,7 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
 
   const generate = async () => {
     const key = getApiKey()
+    const voice = getVoice()
     const ctrl = new AbortController()
     abortRef.current = ctrl
     setError('')
@@ -89,7 +98,6 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
         sentences: result.sentences,
       }
       await saveEpisode(ep, result.audio)
-      setVoice(voice)
       requestPersistence()
       onDone()
     } catch (e) {
@@ -106,8 +114,7 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
 
   return (
     <main className="screen sheet-screen">
-      <header className="top-bar">
-        <h1 className="top-title">새 에피소드</h1>
+      <header className="top-bar end">
         <button className="icon-btn" onClick={onClose} disabled={!!progress} aria-label="닫기">
           <Close />
         </button>
@@ -148,6 +155,7 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
             />
           </div>
           <textarea
+            ref={areaRef}
             value={text}
             onChange={(e) => changeText(e.target.value)}
             placeholder="텍스트나 마크다운을 붙여넣거나 파일을 선택하세요. 생성하기 전에는 자유롭게 수정할 수 있어요."
@@ -159,23 +167,6 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
           {skippedNote && <p className="count">{skippedNote}는 읽지 않아요.</p>}
         </div>
 
-        <div className="card">
-          <strong>목소리</strong>
-          <div className="seg" role="radiogroup" aria-label="목소리">
-            {VOICES.map((v) => (
-              <button
-                key={v.id}
-                role="radio"
-                aria-checked={voice === v.id}
-                className={voice === v.id ? 'on' : ''}
-                onClick={() => setVoiceState(v.id)}
-              >
-                {v.label}
-                <small>{v.desc}</small>
-              </button>
-            ))}
-          </div>
-        </div>
 
         <p className="count center">
           이번 달 사용량 {usage.toLocaleString()} / {MONTHLY_FREE.toLocaleString()}자 (이 기기 기준)

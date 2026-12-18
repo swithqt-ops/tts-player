@@ -21,10 +21,13 @@ const MAX_BYTES = 4500
 const encoder = new TextEncoder()
 const SENTENCE = /[\s\S]+?(?:[.!?。！？…]+["'”’)\]]*(?=\s|$)|$)/g
 const HAS_CONTENT = /[\p{L}\p{N}]/u
+/** 줄 맨 앞의 번호/가나다 표기(1. 가. (1) ①). 뒤 내용과 한 문장으로 읽는다. */
+const ENUM = /^(?:\(\d{1,2}\)|\d{1,2}[.)]|[가-하][.)]|\([가-하]\)|[①-⑳])\s+/
 const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/
 
 function cleanInline(s: string): string {
   return s
+    .replace(/\[\^[^\]]*\]/g, '') // 각주 표시 [^271]
     .replace(/<!--.*?-->/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -103,19 +106,28 @@ export function parseMarkdown(raw: string): Parsed {
 
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) continue // 가로줄
 
+    if (/^\s*\[\^[^\]]+\]:/.test(line)) continue // 각주 정의
+
     const images = line.match(/!\[[^\]]*\]\([^)]*\)/g)
     if (images) skipped.image += images.length
 
     let text = line
       .replace(/^\s*>+\s?/, '')
       .replace(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/, '$1')
-      .replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/, '')
+      .replace(/^\s*[-*+]\s+(\[[ xX]\]\s+)?/, '') // 번호 목록의 번호는 그대로 읽는다
     text = cleanInline(text)
     if (!text) continue
 
-    for (const sentence of text.match(SENTENCE) ?? []) {
-      const t = sentence.trim()
-      if (!t || !HAS_CONTENT.test(t)) continue
+    const m = text.match(ENUM)
+    const prefix = m ? m[0].trim() : ''
+    const body = m ? text.slice(m[0].length) : text
+    const parts = (body.match(SENTENCE) ?? []).map((x) => x.trim()).filter(Boolean)
+    if (prefix) {
+      if (parts.length) parts[0] = `${prefix} ${parts[0]}`
+      else parts.push(prefix)
+    }
+    for (const t of parts) {
+      if (!HAS_CONTENT.test(t)) continue
       sentences.push(...splitLong(t))
     }
   }

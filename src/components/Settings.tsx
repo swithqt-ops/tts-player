@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addUsage, clearApiKey, getApiKey, getVoice, setApiKey } from '../lib/settings'
+import { addUsage, clearApiKey, getApiKey, getVoice, setApiKey, setVoice, VOICES } from '../lib/settings'
 import { synthesize, TtsError } from '../lib/tts'
 import { Close } from './icons'
 
@@ -8,6 +8,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const [value, setValue] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [voice, setVoiceState] = useState(getVoice)
 
   const mask = saved ? `저장됨 ····${saved.slice(-4)}` : 'AIza...'
 
@@ -68,6 +69,28 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <p className="count">
             키는 이 기기에만 저장되고, 음성 생성 요청을 Google에 보낼 때만 쓰여요. 키에는 반드시 Text-to-Speech API 제한과 웹사이트 제한을 걸어 두세요.
           </p>
+        </div>
+
+        <div className="card">
+          <strong>목소리</strong>
+          <div className="seg" role="radiogroup" aria-label="목소리">
+            {VOICES.map((v) => (
+              <button
+                key={v.id}
+                role="radio"
+                aria-checked={voice === v.id}
+                className={voice === v.id ? 'on' : ''}
+                onClick={() => {
+                  setVoice(v.id)
+                  setVoiceState(v.id)
+                }}
+              >
+                {v.label}
+                <small>{v.desc}</small>
+              </button>
+            ))}
+          </div>
+          <p className="count">새 에피소드를 만들 때 이 목소리를 사용해요.</p>
         </div>
 
         {msg && (
