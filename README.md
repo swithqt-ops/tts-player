@@ -48,8 +48,11 @@ npm install
 npm run dev      # 로컬 개발 서버
 npm test         # 마크다운 파서, MP3 처리 테스트
 npm run build    # 타입 검사 + 프로덕션 빌드 (dist/)
-npm run icons    # public/ 아이콘 PNG 재생성
 ```
+
+## 아이콘
+
+원본은 `design/icon-source.png`(978×978)이고, `public/`의 아이콘(180/192/512px)은 이 원본을 축소한 PNG입니다.
 
 ## 동작 방식
 
