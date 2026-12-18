@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="듣는 노트">
+<title>듣는 노트</title>
+<meta name="claude:search" content="텍스트나 마크다운 문서를 붙여넣거나 파일로 올리면 문장 단위로 소리 내어 읽어 주는 TTS 플레이어입니다. 문서를 저장해 두고 이어듣기, 문장 이동, 속도 조절을 할 수 있고, 운동 중에 쓰기 좋게 큰 버튼과 화면 꺼짐 방지, 검은 화면 모드를 갖췄습니다. 기기 내장 음성과 Google 클라우드 음성 중에서 고를 수 있습니다. 오디오북이나 읽어주기 앱과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#141216);--sf:light-dark(#ffffff,#1f1b22);--ln:light-dark(#e2ddd7,#342e38);--ink:light-dark(#1b1820,#f4f0ec);--mut:light-dark(#6a6370,#a99fac);--ac:light-dark(#d4411f,#ff6b4a);--acInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--ln)}
+.bar h1{flex:1;margin:0 4px;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+button,.btn{font:inherit;color:inherit;border:1px solid var(--ln);background:var(--sf);border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.primary{background:var(--ac);border-color:var(--ac);color:var(--acInk);font-weight:600}
+.ghost{background:none}
+.danger{color:var(--ac)}
+.icon{width:44px;padding:0;border:0;background:none}
+svg{width:24px;height:24px;fill:currentColor}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.end{justify-content:flex-end}
+.hero h2{font-size:clamp(32px,8vw,48px);line-height:1.08;margin:12px 0 6px;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--mut)}
+.muted{color:var(--mut);font-size:14px}
+.docs{list-style:none;padding:0;margin:20px 0;display:grid;gap:10px}
+.docs li{display:flex;background:var(--sf);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+.docs .open{flex:1;border:0;border-radius:0;background:none;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 16px;gap:2px}
+.docs .open b{font-size:18px;line-height:1.3}
+.docs .open span{color:var(--mut);font-size:14px}
+.meter{height:4px;width:100%;background:var(--ln);border-radius:2px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ac)}
+.docs .ed{border:0;border-left:1px solid var(--ln);border-radius:0;background:none;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);padding:24px 0}
+.fld{display:grid;gap:6px;margin:14px 0;font-weight:600;font-size:14px}
+input,textarea,select{font:inherit;font-size:16px;color:inherit;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;width:100%;font-weight:400}
+textarea{min-height:45vh;resize:vertical;line-height:1.6}
+input[type=range]{padding:0;border:0;background:none;height:40px;accent-color:var(--ac)}
+.stage{min-height:34vh;display:flex;flex-direction:column;justify-content:center;padding:8px 2px}
+.sec{color:var(--ac);font-weight:600;margin:0 0 10px;font-size:15px;min-height:1.5em}
+.now{font-size:clamp(24px,6.4vw,38px);line-height:1.38;font-weight:600;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.pmeta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:clamp(18px,7vw,44px);margin:18px 0 14px}
+.round{width:72px;height:72px;border-radius:50%;padding:0}
+.round svg{width:30px;height:30px}
+.round.big{width:108px;height:108px;background:var(--ac);border-color:var(--ac);color:var(--acInk)}
+.round.big svg{width:46px;height:46px}
+.ctrl2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{border-radius:999px;padding:6px 14px;font-size:15px}
+.rate{display:inline-flex;align-items:center;border:1px solid var(--ln);border-radius:999px;background:var(--sf)}
+.rate button{border:0;background:none;border-radius:999px;width:44px;padding:0;font-size:20px}
+.rate b{min-width:52px;text-align:center;font-size:15px}
+.msg{background:var(--sf);border:1px solid var(--ac);border-radius:12px;padding:10px 14px;margin:14px 0 0}
+.list{position:relative;max-height:42vh;overflow:auto;margin:22px 0 0;padding:10px 0;list-style:none;border-top:1px solid var(--ln);-webkit-overflow-scrolling:touch}
+.list li{padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--mut);word-break:keep-all;overflow-wrap:anywhere}
+.list li.h{color:var(--ink);font-weight:700;margin-top:10px}
+.list li.cur{background:var(--sf);color:var(--ink);box-shadow:inset 3px 0 var(--ac)}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 20px));max-height:calc(100% - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 8px;font-size:24px}
+dialog h3{margin:22px 0 4px;font-size:16px}
+fieldset{border:0;padding:0;margin:0}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;margin:8px 0;background:var(--sf);font-weight:600}
+.opt small{grid-column:2;color:var(--mut);font-weight:400;font-size:14px}
+.opt input,.chk input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
+.opt input{grid-row:span 2}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.tip{font-size:14px;color:var(--mut);margin:6px 0 10px}
+.tip b{color:var(--ink)}
+#pocket{position:fixed;inset:0;z-index:50;background:#000;color:#3a3a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:48px 20px;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;text-align:center}
+#pocket b{color:#555;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <button id="backBtn" class="icon" aria-label="목록으로" hidden><svg viewBox="0 0 24 24"><path d="M15.4 4.6 8 12l7.4 7.4 1.4-1.4-6-6 6-6z"/></svg></button>
+  <h1 id="barTitle">듣는 노트</h1>
+  <button id="setBtn" class="icon" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</header>
+
+<main>
+<section id="vLib">
+  <div class="hero"><h2>무엇을 들을까요?</h2><p>문서를 고르거나, 텍스트·마크다운을 새로 넣으세요.</p></div>
+  <div class="row">
+    <button id="newBtn" class="primary">새 문서</button>
+    <label class="btn" for="fileLib">파일 열기</label>
+    <input type="file" id="fileLib" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
+  </div>
+  <ul id="docList" class="docs"></ul>
+</section>
+
+<section id="vEdit" hidden>
+  <label class="fld">제목<input id="edTitle" autocomplete="off" placeholder="비워 두면 첫 줄로 정해져요"></label>
+  <label class="fld">내용<textarea id="edText" placeholder="여기에 텍스트나 마크다운을 붙여넣으세요."></textarea></label>
+  <div class="row">
+    <label class="btn" for="fileEd">파일 불러오기</label>
+    <input type="file" id="fileEd" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
+    <span class="muted" id="edInfo"></span>
+  </div>
+  <div class="row end">
+    <button id="edDel" class="ghost danger">삭제</button>
+    <button id="edCancel" class="ghost">취소</button>
+    <button id="edSave" class="primary">저장하고 듣기</button>
+  </div>
+</section>
+
+<section id="vPlay" hidden>
+  <div class="stage">
+    <p id="pSec" class="sec"></p>
+    <p id="pNow" class="now" aria-live="off"></p>
+  </div>
+  <input type="range" id="pRange" min="0" max="0" value="0" aria-label="읽는 위치">
+  <div class="pmeta"><span id="pPos">0 / 0</span><span id="pEng"></span></div>
+  <div class="ctrl">
+    <button id="bPrev" class="round" aria-label="이전 문장"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button id="bPlay" class="round big" aria-label="재생"><svg viewBox="0 0 24 24"><path id="playPath" d="M8 5v14l11-7z"/></svg></button>
+    <button id="bNext" class="round" aria-label="다음 문장"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
+  </div>
+  <div class="ctrl2">
+    <span class="rate"><button id="bSlow" aria-label="느리게">−</button><b id="rateLbl">1.0×</b><button id="bFast" aria-label="빠르게">+</button></span>
+    <button id="bSecNext" class="chip">다음 제목</button>
+    <button id="bPocket" class="chip">검은 화면</button>
+    <button id="bEdit" class="chip">편집</button>
+  </div>
+  <p id="pMsg" class="msg" hidden></p>
+  <ol id="pList" class="list"></ol>
+</section>
+</main>
+
+<dialog id="dlg">
+<form method="dialog" id="setForm">
+  <h2>설정</h2>
+  <fieldset>
+    <label class="opt"><input type="radio" name="eng" id="engB" value="builtin">기기 내장 음성<small>무료 · 재생 중에는 화면을 켜 두어야 해요</small></label>
+    <label class="opt"><input type="radio" name="eng" id="engA" value="google">Google 음성<small>가장 자연스러움 · API 키가 필요해요</small></label>
+  </fieldset>
+
+  <div id="boxB">
+    <label class="fld">내장 목소리<select id="vB"></select></label>
+    <p class="tip" id="tipB"></p>
+  </div>
+
+  <div id="boxA">
+    <label class="fld">Google API 키<input id="gKey" type="password" autocomplete="off" spellcheck="false"></label>
+    <label class="fld">Google 목소리<select id="vA"></select></label>
+    <div class="row"><button type="button" id="azTest">연결 테스트</button><span id="azMsg" class="muted"></span></div>
+    <p class="tip">Google Cloud 콘솔에서 <b>Cloud Text-to-Speech API</b>를 사용 설정하고, <b>사용자 인증 정보</b>에서 만든 API 키를 넣으세요. 키는 이 기기 브라우저에만 저장돼요. 목소리는 <b>Chirp 3 HD</b>가 가장 자연스러워요.</p>
+    <p class="tip" id="azUse"></p>
+    <button type="button" id="azClear" class="ghost">저장해 둔 음성 지우기</button>
+  </div>
+
+  <h3>읽기</h3>
+  <label class="fld">속도 <output id="rateOut"></output><input type="range" id="rate" min="0.5" max="2" step="0.05"></label>
+  <label class="fld">문장 사이 쉼 <output id="gapOut"></output><input type="range" id="gap" min="0" max="2" step="0.1"></label>
+  <label class="chk"><input type="checkbox" id="headPause">제목 뒤에 조금 더 쉬기</label>
+  <label class="chk"><input type="checkbox" id="awake">재생 중 화면 꺼짐 방지</label>
+  <div class="row end"><button class="primary" value="ok">닫기</button></div>
+</form>
+</dialog>
+
+<div id="pocket" hidden><p><b id="pocketState">재생 중</b><br>두 번 탭하면 돌아갑니다</p></div>
+<audio id="aud" playsinline preload="auto"></audio>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+
+const SAMPLE=`# 예시 문서
+
+이 문서는 사용법을 보여 주는 예시입니다. 지우고 내 문서를 넣어 보세요.
+
+## 사용법
+
+- 새 문서 버튼을 누르고 텍스트나 마크다운을 붙여넣습니다.
+- 재생 버튼을 누르면 문장 단위로 읽어 줍니다.
+- **굵은 글씨**나 [링크](https://example.com) 같은 마크다운 기호는 소리 내어 읽지 않습니다.
+
+## 운동하면서 듣기
+
+검은 화면 버튼을 누르면 화면이 까맣게 바뀌고 꺼지지 않습니다. 두 번 탭하면 돌아옵니다.
+설정에서 Google API 키를 넣으면 더 자연스러운 목소리로 바뀝니다.`;
+
+const GV=[
+  ['ko-KR-Chirp3-HD-Kore','Kore · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Aoede','Aoede · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Leda','Leda · 여성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Zephyr','Zephyr · 여성 · Chirp 3 HD'],
+  ['ko-KR-Chirp3-HD-Charon','Charon · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Puck','Puck · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Fenrir','Fenrir · 남성 · Chirp 3 HD'],['ko-KR-Chirp3-HD-Orus','Orus · 남성 · Chirp 3 HD'],
+  ['ko-KR-Neural2-A','Neural2 A · 여성'],['ko-KR-Neural2-B','Neural2 B · 여성'],['ko-KR-Neural2-C','Neural2 C · 남성'],
+  ['ko-KR-Wavenet-A','WaveNet A · 여성'],['ko-KR-Wavenet-C','WaveNet C · 남성']
+];
+const FREE={chirp:'Chirp 3 HD는 매달 100만 자까지 무료, 넘으면 100만 자당 약 30달러',neural:'Neural2는 매달 100만 자까지 무료, 넘으면 100만 자당 약 16달러',wave:'WaveNet은 매달 400만 자까지 무료, 넘으면 100만 자당 약 4달러'};
+
+const S=Object.assign({engine:'builtin',vB:'',vA:'ko-KR-Chirp3-HD-Kore',gKey:'',rate:1,gap:0.4,headPause:true,awake:true},LS.get('tts.settings',{}));
+if(S.engine!=='google')S.engine='builtin';
+if(!GV.some(v=>v[0]===S.vA))S.vA=GV[0][0];
+delete S.azKey;delete S.azRegion;
+const saveS=()=>LS.set('tts.settings',S);
+
+let docs=LS.get('tts.docs',null);
+const saveDocs=()=>LS.set('tts.docs',docs);
+if(!Array.isArray(docs)){docs=[{id:uid(),title:'예시 문서',text:SAMPLE,pos:0,at:Date.now()}];saveDocs()}
+
+/* ---------- 마크다운 → 문장 ---------- */
+const segr=(typeof Intl!=='undefined'&&Intl.Segmenter)?new Intl.Segmenter('ko',{granularity:'sentence'}):null;
+function inline(s){
+  return s
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
+    .replace(/\[\^[^\]]*\]/g,'')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+    .replace(/<\/?[a-z][^>]*>/gi,'')
+    .replace(/`+([^`]*)`+/g,'$1')
+    .replace(/(\*\*|__|~~|==)(.+?)\1/g,'$2')
+    .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,!?:;]|$)/g,'$1$2')
+    .replace(/https?:\/\/\S+/g,'')
+    .replace(/\\([\\`*_{}\[\]()#+\-.!>|])/g,'$1')
+    .replace(/\s+/g,' ').trim();
+}
+function splitLong(s){
+  if(s.length<=220)return[s];
+  const out=[];let cur='';
+  for(const p of s.split(/(?<=[,，;:])\s+/)){
+    if(cur&&cur.length+p.length>200){out.push(cur);cur=p}else cur=cur?cur+' '+p:p;
+  }
+  if(cur)out.push(cur);
+  return out.flatMap(x=>x.length>300?(x.match(/.{1,240}(?:\s|$)|.{1,240}/g)||[x]).map(y=>y.trim()).filter(Boolean):[x]);
+}
+function sentences(t){
+  const parts=(segr?[...segr.segment(t)].map(x=>x.segment.trim()):t.split(/(?<=[.!?。…])\s+/)).filter(Boolean);
+  const res=[];
+  for(const p of parts){
+    const last=res[res.length-1];
+    if(last&&(last.length<6||p.length<4)&&last.length+p.length<160)res[res.length-1]=last+' '+p;
+    else res.push(p);
+  }
+  return res.flatMap(splitLong);
+}
+function parse(src){
+  const out=[];let code=false,sec='';
+  for(const raw of String(src).replace(/\r\n?/g,'\n').split('\n')){
+    let l=raw.trim(),k='p',m;
+    if(/^(```|~~~)/.test(l)){code=!code;continue}
+    if(code||!l)continue;
+    if(/^([-*_]\s*){3,}$/.test(l)||/^=+$/.test(l))continue;
+    if(l.includes('|')&&l.includes('-')&&/^[\s|:-]+$/.test(l))continue;
+    if((m=l.match(/^#{1,6}\s+(.*?)\s*#*$/))){k='h';l=m[1]}
+    else if((m=l.match(/^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/))){k='li';l=m[1]}
+    else if(l.startsWith('|')){l=l.split('|').map(c=>c.trim()).filter(Boolean).join(', ')}
+    else l=l.replace(/^(>\s*)+/,'');
+    const t=inline(l);
+    if(!t)continue;
+    if(k==='h'){sec=t;out.push({t,k,sec});continue}
+    for(const s of sentences(t))out.push({t:s,k,sec});
+  }
+  return out;
+}
+
+/* ---------- 상태 ---------- */
+let doc=null,segs=[],idx=0,playing=false,run=0,editing=null;
+const gapOf=i=>{const s=segs[i];if(!s)return 0;return Math.round(S.gap*1000+(S.headPause&&s.k==='h'?700:0))};
+
+/* ---------- 내장 음성 ---------- */
+const synth=window.speechSynthesis||null;
+let voicesB=[];
+const vscore=v=>/premium|프리미엄/i.test(v.name)?3:/enhanced|향상/i.test(v.name)?2:1;
+function loadVoices(){
+  if(!synth)return;
+  voicesB=synth.getVoices().filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>vscore(b)-vscore(a)||a.name.localeCompare(b.name));
+  fillVB();
+}
+const pickB=()=>voicesB.find(v=>v.voiceURI===S.vB)||voicesB[0]||null;
+const B={
+  speak(text){
+    return new Promise((res,rej)=>{
+      if(!synth)return rej({fatal:'이 브라우저는 내장 음성을 지원하지 않아요.'});
+      const u=new SpeechSynthesisUtterance(text);
+      const v=pickB();
+      if(v){u.voice=v;u.lang=v.lang}else u.lang='ko-KR';
+      u.rate=S.rate;
+      u.onend=()=>res();
+      u.onerror=e=>rej(/interrupted|canceled/.test(e.error)?{stopped:1}:{msg:'내장 음성 오류: '+e.error});
+      synth.speak(u);
+    });
+  },
+  stop(){if(synth&&(synth.speaking||synth.pending))synth.cancel()}
+};
+
+/* ---------- Google 클라우드 음성 ---------- */
+const aud=$('aud');
+let aRej=null,aUrl=null,unlocked=false;
+const SILENT=(()=>{const n=800,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
+function unlock(){
+  if(unlocked)return;unlocked=true;
+  try{aud.src=SILENT;const p=aud.play();if(p)p.catch(()=>{})}catch{}
+}
+let dbp=null;
+function idb(){
+  if(!dbp)dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('tts-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  return dbp;
+}
+const idbGet=k=>idb().then(db=>new Promise(res=>{const q=db.transaction('a').objectStore('a').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
+const idbPut=(k,v)=>idb().then(db=>{db.transaction('a','readwrite').objectStore('a').put(v,k)}).catch(()=>{});
+const idbClear=()=>idb().then(db=>new Promise(res=>{const t=db.transaction('a','readwrite');t.objectStore('a').clear();t.oncomplete=res;t.onerror=res})).catch(()=>{});
+
+const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+function addUse(n){const u=LS.get('tts.use',{});const m=monthKey();u[m]=(u[m]||0)+n;LS.set('tts.use',u);showUse()}
+function showUse(){
+  const n=(LS.get('tts.use',{})[monthKey()]||0);
+  const f=/Chirp3/.test(S.vA)?FREE.chirp:/Neural2/.test(S.vA)?FREE.neural:FREE.wave;
+  $('azUse').textContent=`이번 달 Google로 만든 글자 수: ${n.toLocaleString('ko-KR')}자. ${f}예요. 한 번 만든 음성은 이 기기에 저장돼서 다시 들을 때는 세지 않아요.`;
+}
+
+function ssml(t,ms){
+  const x=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `<speak>${x}${ms>0?` <break time="${Math.min(ms,5000)}ms"/>`:''}</speak>`;
+}
+async function azFetch(t,ms){
+  const key=(S.gKey||'').trim();
+  if(!key)throw{fatal:'설정에서 Google API 키를 넣어 주세요.'};
+  let r;
+  try{
+    r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{ssml:ssml(t,ms)},voice:{languageCode:'ko-KR',name:S.vA},audioConfig:{audioEncoding:'MP3'}})});
+  }catch{throw{fatal:'Google에 연결하지 못했어요. 인터넷 연결을 확인하세요.'}}
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok){
+    const m=(j&&j.error&&j.error.message)||'';
+    throw{fatal:/API key not valid|API_KEY_INVALID/i.test(m)?'API 키가 맞지 않아요. 다시 복사해 넣어 주세요.':/has not been used|is disabled|SERVICE_DISABLED/i.test(m)?'Cloud Text-to-Speech API가 꺼져 있어요. 콘솔에서 사용 설정해 주세요.':/billing/i.test(m)?'결제 계정이 연결되지 않았어요. 콘솔에서 결제를 사용 설정해 주세요.':/referer|referrer/i.test(m)?'API 키의 웹사이트 제한에 이 주소가 빠져 있어요.':r.status===429?'요청이 많거나 한도를 넘었어요. 잠시 뒤 다시 해 보세요.':/voice/i.test(m)?'이 목소리를 쓸 수 없어요. 다른 목소리를 골라 보세요.':`Google 오류가 났어요 (${r.status}). ${m.slice(0,120)}`};
+  }
+  if(!j||!j.audioContent)throw{fatal:'Google에서 음성을 받지 못했어요.'};
+  const bin=atob(j.audioContent),u8=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  addUse(t.length);
+  return u8.buffer;
+}
+const mem=new Map();
+function azGet(t,ms){
+  const key=S.vA+'|'+ms+'|'+t;
+  if(mem.has(key))return mem.get(key);
+  const p=idbGet(key).then(ab=>ab||azFetch(t,ms).then(ab=>{idbPut(key,ab);return ab})).then(ab=>new Blob([ab],{type:'audio/mpeg'}));
+  mem.set(key,p);
+  p.catch(()=>mem.delete(key));
+  if(mem.size>60)mem.delete(mem.keys().next().value);
+  return p;
+}
+const A={
+  async speak(t,i,my){
+    for(let j=1;j<=3;j++)if(segs[i+j])azGet(segs[i+j].t,gapOf(i+j)).catch(()=>{});
+    const blob=await azGet(t,gapOf(i));
+    if(my!==run)throw{stopped:1};
+    if(aUrl)URL.revokeObjectURL(aUrl);
+    aUrl=URL.createObjectURL(blob);
+    return new Promise((res,rej)=>{
+      aRej=rej;
+      aud.onended=()=>{aRej=null;res()};
+      aud.onerror=()=>{if(aRej){aRej=null;rej({msg:'오디오를 재생하지 못했어요.'})}};
+      aud.src=aUrl;
+      aud.defaultPlaybackRate=S.rate;aud.playbackRate=S.rate;
+      try{aud.preservesPitch=true}catch{}
+      aud.play().then(()=>{aud.playbackRate=S.rate}).catch(e=>{if(!aRej)return;aRej=null;rej(e&&e.name==='NotAllowedError'?{fatal:'재생 버튼을 한 번 더 눌러 주세요.'}:{stopped:1})});
+    });
+  },
+  stop(){
+    aud.onended=null;
+    try{aud.pause()}catch{}
+    if(aRej){const r=aRej;aRej=null;r({stopped:1})}
+  }
+};
+const eng=()=>S.engine==='google'?A:B;
+
+/* ---------- 화면 꺼짐 방지 ---------- */
+let wl=null;
+async function wake(){
+  if(!S.awake||wl||!('wakeLock' in navigator))return;
+  try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;update()});update()}catch{}
+}
+function unwake(){try{if(wl)wl.release()}catch{}wl=null}
+
+/* ---------- 재생 ---------- */
+async function play(){
+  if(!segs.length)return;
+  const my=++run;
+  playing=true;msg('');wake();update();
+  while(my===run&&idx<segs.length){
+    update();savePos();
+    try{await eng().speak(segs[idx].t,idx,my)}
+    catch(e){
+      if(my!==run)return;
+      if(e&&e.fatal){msg(e.fatal);halt();return}
+      if(e&&e.stopped){halt();return}
+      msg((e&&e.msg)||'읽는 중에 문제가 생겼어요.');
+    }
+    if(my!==run)return;
+    if(S.engine!=='google'){const g=gapOf(idx);if(g)await sleep(g);if(my!==run)return}
+    if(idx<segs.length-1)idx++;
+    else{halt();idx=0;savePos();msg('끝까지 읽었어요. 재생을 누르면 처음부터 다시 읽어요.');update();return}
+  }
+}
+function halt(){run++;playing=false;B.stop();A.stop();unwake();update()}
+function toggle(){if(playing)halt();else{if(S.engine==='google')unlock();play()}}
+function jump(i){
+  if(!segs.length)return;
+  idx=Math.max(0,Math.min(segs.length-1,i));savePos();
+  if(playing){B.stop();A.stop();play()}else update();
+}
+function savePos(){if(doc){doc.pos=idx;doc.n=segs.length;doc.at=Date.now();saveDocs()}}
+function msg(t){const m=$('pMsg');m.textContent=t;m.hidden=!t}
+
+/* ---------- 화면 그리기 ---------- */
+let lastCur=null;
+function update(){
+  const s=segs[idx];
+  $('pNow').textContent=s?s.t:'읽을 내용이 없어요.';
+  $('pSec').textContent=s&&s.k!=='h'?s.sec:'';
+  const r=$('pRange');r.max=Math.max(0,segs.length-1);r.value=idx;
+  $('pPos').textContent=segs.length?`${idx+1} / ${segs.length}`:'0 / 0';
+  const vn=S.engine==='google'?'Google '+((GV.find(v=>v[0]===S.vA)||[0,S.vA])[1].split(' ·')[0]):'내장 음성';
+  $('pEng').textContent=vn+(wl?' · 화면 켜짐 유지':'');
+  $('playPath').setAttribute('d',playing?'M6 5h4v14H6zm8 0h4v14h-4z':'M8 5v14l11-7z');
+  $('bPlay').setAttribute('aria-label',playing?'일시정지':'재생');
+  $('rateLbl').textContent=S.rate.toFixed(S.rate*10%1?2:1)+'×';
+  $('pocketState').textContent=playing?'재생 중':'멈춤';
+  const list=$('pList'),li=list.children[idx];
+  if(lastCur&&lastCur!==li)lastCur.classList.remove('cur');
+  if(li){li.classList.add('cur');if(lastCur!==li){list.scrollTo({top:li.offsetTop-list.clientHeight/2+li.offsetHeight/2,behavior:'smooth'})}}
+  lastCur=li||null;
+  if('mediaSession' in navigator){
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:s?s.t.slice(0,60):'듣는 노트',artist:doc?doc.title:'',album:'듣는 노트'});navigator.mediaSession.playbackState=playing?'playing':'paused'}catch{}
+  }
+}
+function renderList(){
+  lastCur=null;
+  $('pList').innerHTML=segs.map((s,i)=>`<li data-i="${i}" class="${s.k}">${esc(s.t)}</li>`).join('');
+}
+function renderLib(){
+  const el=$('docList');
+  if(!docs.length){el.innerHTML='<li class="empty" style="border:0;background:none">아직 문서가 없어요. 새 문서를 추가하세요.</li>';return}
+  el.innerHTML=[...docs].sort((a,b)=>(b.at||0)-(a.at||0)).map(d=>{
+    const n=d.n||0,p=n?Math.round(((d.pos||0)+1)/n*100):0;
+    return `<li><button class="open" data-open="${esc(d.id)}"><b>${esc(d.title)}</b><span>${n?`${n}문장 · ${p}% 들음`:'아직 안 들음'}</span><span class="meter"><i style="width:${p}%"></i></span></button><button class="ed" data-edit="${esc(d.id)}">편집</button></li>`;
+  }).join('');
+}
+function show(v){
+  for(const [k,id] of [['lib','vLib'],['edit','vEdit'],['play','vPlay']])$(id).hidden=k!==v;
+  $('backBtn').hidden=v==='lib';
+  $('barTitle').textContent=v==='play'&&doc?doc.title:v==='edit'?(editing?'문서 편집':'새 문서'):'듣는 노트';
+  if(v==='lib')renderLib();
+  window.scrollTo(0,0);
+}
+
+/* ---------- 문서 ---------- */
+function openDoc(d){
+  halt();msg('');
+  doc=d;segs=parse(d.text);
+  idx=Math.min(d.pos||0,Math.max(0,segs.length-1));
+  d.n=segs.length;saveDocs();
+  renderList();show('play');update();
+}
+function openEditor(d,preset){
+  editing=d||null;
+  $('edTitle').value=preset?preset.title:d?d.title:'';
+  $('edText').value=preset?preset.text:d?d.text:'';
+  $('edDel').hidden=!d;
+  edInfo();show('edit');
+}
+function edInfo(){const t=$('edText').value;$('edInfo').textContent=t.trim()?`${parse(t).length}문장`:''}
+function titleFrom(text){
+  const h=text.match(/^\s*#{1,6}\s+(.+)$/m);
+  const first=h?h[1]:(text.split('\n').find(l=>l.trim())||'');
+  return inline(first).slice(0,40)||'제목 없음';
+}
+async function readFile(f){
+  try{const text=await f.text();return{title:f.name.replace(/\.(md|markdown|txt)$/i,''),text}}
+  catch{return null}
+}
+
+/* ---------- 설정 ---------- */
+function fillVB(){
+  const sel=$('vB');
+  sel.innerHTML=voicesB.length?voicesB.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}${vscore(v)>1?' ★':''}</option>`).join(''):'<option value="">한국어 목소리 없음</option>';
+  const p=pickB();if(p)sel.value=p.voiceURI;
+  const best=voicesB[0]?vscore(voicesB[0]):0;
+  $('tipB').innerHTML=!voicesB.length?'이 기기에서 한국어 목소리를 찾지 못했어요.':best<2?'더 자연스러운 목소리: <b>설정 앱 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어</b>에서 유나(향상된 음질 또는 프리미엄)를 내려받은 뒤 이 페이지를 다시 여세요.':'★ 표시는 고음질 목소리예요.';
+}
+function syncSettings(){
+  $('engB').checked=S.engine!=='google';$('engA').checked=S.engine==='google';
+  $('boxB').hidden=S.engine==='google';$('boxA').hidden=S.engine!=='google';
+  $('gKey').value=S.gKey;
+  $('vA').innerHTML=GV.map(v=>`<option value="${v[0]}">${v[1]}</option>`).join('');$('vA').value=S.vA;
+  $('rate').value=S.rate;$('rateOut').textContent=S.rate.toFixed(2)+'배';
+  $('gap').value=S.gap;$('gapOut').textContent=S.gap.toFixed(1)+'초';
+  $('headPause').checked=S.headPause;$('awake').checked=S.awake;
+  fillVB();showUse();
+}
+function setRate(r){
+  S.rate=Math.round(Math.max(0.5,Math.min(2,r))*20)/20;saveS();
+  if(S.engine==='google'){aud.playbackRate=S.rate;aud.defaultPlaybackRate=S.rate}
+  $('rate').value=S.rate;$('rateOut').textContent=S.rate.toFixed(2)+'배';update();
+}
+
+/* ---------- 이벤트 ---------- */
+$('newBtn').onclick=()=>openEditor(null);
+$('fileLib').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await readFile(f);if(r)openEditor(null,r)};
+$('fileEd').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=await readFile(f);if(r){$('edText').value=r.text;if(!$('edTitle').value.trim())$('edTitle').value=r.title;edInfo()}};
+$('edText').addEventListener('input',edInfo);
+$('edText').addEventListener('dragover',e=>e.preventDefault());
+$('edText').addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();const r=await readFile(f);if(r){$('edText').value=r.text;if(!$('edTitle').value.trim())$('edTitle').value=r.title;edInfo()}});
+$('docList').onclick=e=>{
+  const o=e.target.closest('[data-open]'),ed=e.target.closest('[data-edit]');
+  if(o){const d=docs.find(x=>x.id===o.dataset.open);if(d)openDoc(d)}
+  else if(ed){const d=docs.find(x=>x.id===ed.dataset.edit);if(d)openEditor(d)}
+};
+$('edSave').onclick=()=>{
+  const text=$('edText').value;
+  if(!text.trim()){$('edInfo').textContent='내용을 넣어 주세요.';return}
+  const title=$('edTitle').value.trim()||titleFrom(text);
+  let d=editing;
+  if(d){if(d.text!==text)d.pos=0;d.text=text;d.title=title}
+  else{d={id:uid(),title,text,pos:0};docs.push(d)}
+  d.at=Date.now();saveDocs();editing=null;openDoc(d);
+};
+$('edCancel').onclick=()=>{const d=editing;editing=null;if(d&&doc===d)show('play');else show('lib')};
+let delArmed=false;
+$('edDel').onclick=()=>{
+  if(!editing)return;
+  if(!delArmed){delArmed=true;$('edDel').textContent='한 번 더 누르면 삭제';setTimeout(()=>{delArmed=false;$('edDel').textContent='삭제'},3000);return}
+  delArmed=false;$('edDel').textContent='삭제';
+  if(doc===editing){halt();doc=null;segs=[]}
+  docs=docs.filter(x=>x!==editing);saveDocs();editing=null;show('lib');
+};
+$('backBtn').onclick=()=>{halt();editing=null;show('lib')};
+$('bPlay').onclick=toggle;
+$('bPrev').onclick=()=>jump(idx-1);
+$('bNext').onclick=()=>jump(idx+1);
+$('bSlow').onclick=()=>setRate(S.rate-0.1);
+$('bFast').onclick=()=>setRate(S.rate+0.1);
+$('bSecNext').onclick=()=>{const n=segs.findIndex((s,i)=>i>idx&&s.k==='h');if(n>=0)jump(n);else msg('다음 제목이 없어요.')};
+$('bEdit').onclick=()=>{halt();if(doc)openEditor(doc)};
+$('pRange').oninput=e=>{idx=+e.target.value;update()};
+$('pRange').onchange=e=>jump(+e.target.value);
+$('pList').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)jump(+li.dataset.i)};
+
+const pk=$('pocket');let lastTap=0;
+$('bPocket').onclick=()=>{pk.hidden=false;wake();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch{}};
+pk.addEventListener('pointerup',()=>{const t=Date.now();if(t-lastTap<400){pk.hidden=true;lastTap=0;if(!playing)unwake();try{document.fullscreenElement&&document.exitFullscreen()}catch{}}else lastTap=t});
+pk.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+$('setBtn').onclick=()=>{syncSettings();try{$('dlg').showModal()}catch{$('dlg').setAttribute('open','')}};
+for(const r of document.querySelectorAll('input[name=eng]'))r.onchange=e=>{halt();S.engine=e.target.value;saveS();syncSettings();update()};
+$('vB').onchange=e=>{S.vB=e.target.value;saveS();if(!playing&&synth){synth.cancel();const u=new SpeechSynthesisUtterance('이 목소리로 읽어 드릴게요.');const v=pickB();if(v){u.voice=v;u.lang=v.lang}u.rate=S.rate;synth.speak(u)}};
+$('vA').onchange=e=>{S.vA=e.target.value;saveS();showUse();update()};
+$('gKey').oninput=e=>{S.gKey=e.target.value.trim();saveS()};
+$('rate').oninput=e=>setRate(+e.target.value);
+$('gap').oninput=e=>{S.gap=+e.target.value;$('gapOut').textContent=S.gap.toFixed(1)+'초';saveS()};
+$('headPause').onchange=e=>{S.headPause=e.target.checked;saveS()};
+$('awake').onchange=e=>{S.awake=e.target.checked;saveS();if(!S.awake)unwake();else if(playing)wake();update()};
+$('azTest').onclick=async()=>{
+  halt();unlock();$('azMsg').textContent='확인하는 중…';
+  try{
+    const ab=await azFetch('안녕하세요. 이 목소리로 읽어 드릴게요.',0);
+    if(aUrl)URL.revokeObjectURL(aUrl);
+    aUrl=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
+    aud.onended=null;aud.src=aUrl;aud.playbackRate=S.rate;
+    await aud.play();
+    $('azMsg').textContent='연결됐어요.';
+  }catch(e){$('azMsg').textContent=(e&&e.fatal)||'재생하지 못했어요. 버튼을 다시 눌러 보세요.'}
+};
+$('azClear').onclick=async()=>{await idbClear();mem.clear();$('azMsg').textContent='저장해 둔 음성을 지웠어요.'};
+
+if('mediaSession' in navigator){
+  const h=navigator.mediaSession,set=(a,f)=>{try{h.setActionHandler(a,f)}catch{}};
+  set('play',()=>{if(!playing)play()});set('pause',()=>halt());
+  set('previoustrack',()=>jump(idx-1));set('nexttrack',()=>jump(idx+1));
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  if(playing){wake();if(S.engine!=='google'&&synth&&!synth.speaking)jump(idx)}
+});
+document.addEventListener('keydown',e=>{
+  if($('vPlay').hidden||$('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();toggle()}
+  else if(e.key==='ArrowLeft')jump(idx-1);
+  else if(e.key==='ArrowRight')jump(idx+1);
+});
+
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,500)}
+syncSettings();
+show('lib');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
