@@ -151,3 +151,8 @@ textarea {
 .ctl { width: 56px; height: 56px; display: grid; place-items: center; color: var(--navy); }
 .rate { width: 56px; height: 40px; border-radius: 20px; background: var(--card); font-weight: 700; font-size: 15px; color: var(--navy); font-variant-numeric: tabular-nums; }
 .rate-spacer { width: 56px; }
+
+/* ---------- 로그인 ---------- */
+.login { justify-content: center; padding: 0 24px 20vh; z-index: 30; }
+.login form { display: flex; flex-direction: column; gap: 14px; }
+.login .top-title { text-align: center; margin-bottom: 8px; }

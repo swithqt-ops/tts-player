@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tts-player",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tts-player", "database_id": "9574c2fb-4fbe-4eb7-954d-4833f0e22e74", "migrations_dir": "worker/migrations" }
+  ],
+  "kv_namespaces": [{ "binding": "AUDIO", "id": "8bdf49fed3b442d4bc4558ce0cb1cd25" }],
+  // 비밀번호 무차별 대입 방지: IP당 1분에 5회
+  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+  // 비밀값(저장소에 넣지 않음): GOOGLE_TTS_KEY, APP_PASSWORD → wrangler secret put
+}

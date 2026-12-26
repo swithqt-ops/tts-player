@@ -2,9 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// base './' : GitHub Pages 의 저장소 하위 경로에서도 동작
 export default defineConfig({
-  base: './',
   plugins: [
     react(),
     VitePWA({
@@ -13,6 +11,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
       },
       manifest: {
         name: 'TTS 암기',
@@ -21,8 +20,8 @@ export default defineConfig({
         lang: 'ko',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: './',
-        scope: './',
+        start_url: '/',
+        scope: '/',
         background_color: '#ffffff',
         theme_color: '#ffffff',
         icons: [

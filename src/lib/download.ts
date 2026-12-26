@@ -1,14 +1,13 @@
-import { getAudio } from './db'
-import type { Episode } from './types'
+import { loadEpisode } from './library'
+import type { EpisodeMeta } from './types'
 
 /**
  * mp3 를 기기에 저장.
  * iOS 는 <a download> 가 불안정해서 공유 시트(→ "파일에 저장")를 우선 쓰고,
  * 지원하지 않는 환경에서만 일반 다운로드로 대체한다.
  */
-export async function saveMp3(ep: Episode): Promise<void> {
-  const buf = await getAudio(ep.id)
-  if (!buf) throw new Error('audio missing')
+export async function saveMp3(ep: EpisodeMeta): Promise<void> {
+  const { audio: buf } = await loadEpisode(ep.id)
   const name = `${ep.title.replace(/[\\/:*?"<>|]/g, '').trim() || 'episode'}.mp3`
   const file = new File([buf], name, { type: 'audio/mpeg' })
 

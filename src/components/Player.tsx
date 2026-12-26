@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { getAudio, getEpisode } from '../lib/db'
-import { clearPosition, getPosition, setPosition } from '../lib/settings'
+import { loadEpisode, pushPosition } from '../lib/library'
+import { getPosition, setPosition } from '../lib/settings'
 import type { Episode, Sentence } from '../lib/types'
 import { Close, Next, PauseIcon, PlayIcon, Prev } from './icons'
 
@@ -65,9 +65,8 @@ export function Player({ id, onClose }: { id: string; onClose: () => void }) {
     let url = ''
     let cancelled = false
     ;(async () => {
-      const [meta, buf] = await Promise.all([getEpisode(id), getAudio(id)])
+      const { ep: meta, audio: buf } = await loadEpisode(id)
       if (cancelled) return
-      if (!meta || !buf) return setFailed(true)
       url = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }))
       setEp(meta)
       setSrc(url)
@@ -146,7 +145,7 @@ export function Player({ id, onClose }: { id: string; onClose: () => void }) {
     const a = audio.current
     if (!a || !ep) return
     a.playbackRate = rate
-    const pos = getPosition(id)
+    const pos = getPosition(id).sec
     if (pos > 0 && pos < ep.duration - 2) {
       a.currentTime = pos
       setTime(pos)
@@ -174,7 +173,10 @@ export function Player({ id, onClose }: { id: string; onClose: () => void }) {
     const a = audio.current
     if (a) {
       a.pause()
-      if (!a.ended) setPosition(id, a.currentTime)
+      if (!a.ended) {
+        setPosition(id, a.currentTime)
+        pushPosition(id)
+      }
     }
     onClose()
   }
@@ -202,10 +204,16 @@ export function Player({ id, onClose }: { id: string; onClose: () => void }) {
           onLoadedMetadata={onLoaded}
           onTimeUpdate={onTime}
           onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
+          onPause={(e) => {
+            setPlaying(false)
+            if (e.currentTarget.ended) return
+            setPosition(id, e.currentTarget.currentTime)
+            pushPosition(id)
+          }}
           onEnded={() => {
             setPlaying(false)
-            clearPosition(id)
+            setPosition(id, 0)
+            pushPosition(id)
           }}
         />
       )}

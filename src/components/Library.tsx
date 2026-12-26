@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { deleteEpisode, listEpisodes } from '../lib/db'
-import { clearPosition, getApiKey } from '../lib/settings'
+import { ApiError } from '../lib/api'
+import { listLocal } from '../lib/db'
+import { removeEpisode } from '../lib/library'
 import { saveMp3 } from '../lib/download'
-import type { Episode } from '../lib/types'
+import type { LocalEpisode } from '../lib/types'
 import { Dots, DottedRing, PlayIcon, Plus } from './icons'
 import { Sheet } from './Sheet'
 
@@ -23,15 +24,16 @@ interface Props {
 }
 
 export function Library({ onPlay, onNew, onSettings }: Props) {
-  const [items, setItems] = useState<Episode[] | null>(null)
-  const [menu, setMenu] = useState<Episode | null>(null)
+  const [items, setItems] = useState<LocalEpisode[] | null>(null)
+  const [menu, setMenu] = useState<LocalEpisode | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
-  const hasKey = !!getApiKey()
 
-  const reload = () => listEpisodes().then(setItems, () => setItems([]))
+  const reload = () => listLocal().then(setItems, () => setItems([]))
   useEffect(() => {
     reload()
+    window.addEventListener('library-changed', reload)
+    return () => window.removeEventListener('library-changed', reload)
   }, [])
 
   const close = () => {
@@ -41,9 +43,14 @@ export function Library({ onPlay, onNew, onSettings }: Props) {
 
   const remove = async () => {
     if (!menu) return
-    await deleteEpisode(menu.id)
-    clearPosition(menu.id)
+    const { id } = menu
     close()
+    setError('')
+    try {
+      await removeEpisode(id)
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : '인터넷에 연결된 상태에서 삭제할 수 있어요.')
+    }
     reload()
   }
 
@@ -77,7 +84,7 @@ export function Library({ onPlay, onNew, onSettings }: Props) {
         <div className="empty">
           <p>아직 에피소드가 없어요.</p>
           <p className="muted">
-            {hasKey ? '오른쪽 아래 + 버튼으로 첫 에피소드를 만들어 보세요.' : '먼저 오른쪽 위 설정에서 Google API 키를 입력하세요.'}
+            오른쪽 아래 + 버튼으로 첫 에피소드를 만들어 보세요.
           </p>
         </div>
       )}
@@ -85,7 +92,10 @@ export function Library({ onPlay, onNew, onSettings }: Props) {
       <ul className="list">
         {items?.map((ep) => (
           <li key={ep.id} className="item">
-            <span className="ago">{ago(ep.createdAt)}</span>
+            <span className="ago">
+              {ago(ep.createdAt)}
+              {!ep.synced && ' · 서버에 올리는 중'}
+            </span>
             <h2>{ep.title}</h2>
             <p className="preview">{ep.preview}</p>
             <div className="item-row">

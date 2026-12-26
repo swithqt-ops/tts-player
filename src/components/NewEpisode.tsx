@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { requestPersistence, saveEpisode } from '../lib/db'
+import { api } from '../lib/api'
+import { requestPersistence, saveLocal } from '../lib/db'
+import { sync } from '../lib/library'
 import { guessTitle, parseMarkdown } from '../lib/markdown'
-import { addUsage, getApiKey, getUsage, getVoice, MONTHLY_FREE, MONTHLY_GUARD } from '../lib/settings'
+import { getVoice, MONTHLY_FREE } from '../lib/settings'
 import { generateEpisode, TtsError } from '../lib/tts'
-import { MAX_CHARS, type Episode } from '../lib/types'
+import { MAX_CHARS } from '../lib/types'
 import { Close, FileIcon } from './icons'
 
 interface Props {
   onClose: () => void
   onDone: () => void
-  onSettings: () => void
 }
 
 /** 목록 미리보기: 첫 문장이 제목과 같으면 제외 */
@@ -18,7 +19,7 @@ function previewOf(sentences: string[], title: string) {
   return rest.join(' ').slice(0, 120)
 }
 
-export function NewEpisode({ onClose, onDone, onSettings }: Props) {
+export function NewEpisode({ onClose, onDone }: Props) {
   const [text, setText] = useState('')
   const [title, setTitle] = useState('')
   const [titleTouched, setTitleTouched] = useState(false)
@@ -37,11 +38,14 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
   }, [text])
 
   const parsed = useMemo(() => parseMarkdown(text), [text])
-  const usage = getUsage()
-  const hasKey = !!getApiKey()
+  const [usage, setUsage] = useState<number | null>(null)
+  useEffect(() => {
+    api('usage')
+      .then((r) => r.json())
+      .then((u: { chars: number }) => setUsage(u.chars), () => {})
+  }, [])
   const overLimit = parsed.chars > MAX_CHARS
-  const overQuota = usage + parsed.chars > MONTHLY_GUARD
-  const canGenerate = hasKey && parsed.chars > 0 && !overLimit && !overQuota && !progress
+  const canGenerate = parsed.chars > 0 && !overLimit && !progress
 
   const changeText = (value: string) => {
     setText(value)
@@ -68,36 +72,35 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
     .join(', ')
 
   const generate = async () => {
-    const key = getApiKey()
     const voice = getVoice()
     const ctrl = new AbortController()
     abortRef.current = ctrl
     setError('')
     setProgress({ done: 0, total: parsed.sentences.length })
-    let billed = 0
     let wake: WakeLockSentinel | null = null
     try {
       wake = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null
       const result = await generateEpisode(
         parsed.sentences,
         voice,
-        key,
-        (done, total, chars) => {
-          billed = chars
-          setProgress({ done, total })
-        },
+        (done, total) => setProgress({ done, total }),
         ctrl.signal,
       )
-      const ep: Episode = {
-        id: crypto.randomUUID(),
-        title: title.trim() || '제목 없음',
-        createdAt: Date.now(),
-        voice,
-        duration: result.duration,
-        preview: previewOf(parsed.sentences, title),
-        sentences: result.sentences,
-      }
-      await saveEpisode(ep, result.audio)
+      // 먼저 기기에 저장하므로, 서버에 올리다 끊겨도 만든 음성을 잃지 않는다
+      await saveLocal(
+        {
+          id: crypto.randomUUID(),
+          title: title.trim() || '제목 없음',
+          createdAt: Date.now(),
+          voice,
+          duration: result.duration,
+          preview: previewOf(parsed.sentences, title),
+          sentences: result.sentences,
+          synced: false,
+        },
+        result.audio,
+      )
+      sync()
       requestPersistence()
       onDone()
     } catch (e) {
@@ -106,7 +109,6 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
       else setError('에피소드를 저장하지 못했어요. 저장 공간을 확인해 주세요.')
       setProgress(null)
     } finally {
-      addUsage(billed)
       wake?.release().catch(() => {})
       abortRef.current = null
     }
@@ -121,13 +123,6 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
       </header>
 
       <div className="form">
-        {!hasKey && (
-          <p className="notice">
-            Google API 키가 필요해요.{' '}
-            <button className="link" onClick={onSettings}>설정 열기</button>
-          </p>
-        )}
-
         <input
           className="field"
           value={title}
@@ -169,10 +164,9 @@ export function NewEpisode({ onClose, onDone, onSettings }: Props) {
 
 
         <p className="count center">
-          이번 달 사용량 {usage.toLocaleString()} / {MONTHLY_FREE.toLocaleString()}자 (이 기기 기준)
+          이번 달 사용량 {usage === null ? '–' : usage.toLocaleString()} / {MONTHLY_FREE.toLocaleString()}자
         </p>
         {overLimit && <p className="notice">에피소드당 최대 {MAX_CHARS.toLocaleString()}자까지 만들 수 있어요.</p>}
-        {overQuota && !overLimit && <p className="notice">이번 달 무료 한도에 가까워 생성할 수 없어요.</p>}
         {error && <p className="notice" role="alert">{error}</p>}
       </div>
 
